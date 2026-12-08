@@ -1,0 +1,23 @@
+<a class="{{ nav_link }}" href="/">Products</a>
+<a class="{{ nav_link }}" href="/cart">Cart ({{ cart_count }})</a>
+{% if current_customer %}
+  <a class="{{ nav_link }}" href="/wishlist">Wishlist</a>
+  <a class="{{ nav_link }}" href="/orders">My orders</a>
+  <a class="{{ nav_link }}" href="/profile">Hi, {{ current_customer.name.split()[0] }}</a>
+  <form method="post" action="/logout">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="{{ nav_link }} w-full text-left">Log out</button>
+  </form>
+{% elif not current_admin %}
+  <a class="{{ nav_link }}" href="/login">Log in</a>
+  <a class="{{ nav_link }}" href="/register">Register</a>
+{% endif %}
+{% if current_admin %}
+  <a class="{{ nav_link }}" href="/admin">Admin</a>
+  <form method="post" action="/admin/logout">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="{{ nav_link }} w-full text-left">Admin logout</button>
+  </form>
+{% else %}
+  <a class="{{ nav_link }}" href="/admin/login">Admin login</a>
+{% endif %}

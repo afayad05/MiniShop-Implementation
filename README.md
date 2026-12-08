@@ -11,7 +11,7 @@ The starter is intentionally simple and incomplete. A missing feature is not aut
 - Python 3.10 or newer
 - Flask for routes, sessions, and request handling
 - Jinja2 for server-rendered customer and admin pages
-- Bootstrap through a CDN for basic responsive styling
+- Tailwind CSS (browser build from a CDN) for responsive styling — no Node.js or build step
 - SQLAlchemy for database access
 - Pydantic for Python-based form validation
 - SQLite for the quickest local setup
@@ -87,7 +87,8 @@ python -m pip install -r requirements.txt
 python seed.py
 ```
 
-This creates `instance/mini_shop.db`, three sample products, and a development administrator.
+This creates `instance/mini_shop.db`, six sample products (one deliberately out of stock), and a development administrator.
+
 
 ### 5. Start the application
 
@@ -237,7 +238,33 @@ For SQLite, stop the server, delete `instance/mini_shop.db`, and run `python see
 
 Resetting MySQL deletes shared data and should only be done with your team’s agreement. Do not drop a team database just to fix one person’s setup problem.
 
-There is no migration system in this starter. When the team changes a SQLAlchemy model, agree on how local development databases will be recreated and record the decision.
+## Changing the database schema
+
+The team decided not to add a migration tool (backlog item PB-049, removed). Instead, a local database is recreated whenever the schema changes.
+
+`seed.py` only creates tables that do not exist yet. It never alters an existing table, so after a model change an old `instance/mini_shop.db` keeps its old structure and the app fails with errors such as `no such column: orders.shipping_address` or `NOT NULL constraint failed`.
+
+**A schema change** is any edit to `mini_shop/models.py` that adds, removes or renames a column, or changes a type, length, nullability, default, constraint or foreign-key rule. Adding a method or property is not a schema change.
+
+**A new table** (a new model class) is simpler: `python seed.py` creates missing tables and keeps existing data, so only that one command is needed, without deleting the database. Mark such commits **"run seed.py"**. Until it is run, the app fails with `no such table`.
+
+When you make a schema change:
+
+1. Write **"requires reseed"** in the commit message and pull request, with the reason.
+2. Update ER-01 and the data dictionary if they do not already describe the change.
+
+When you pull a commit or merge a pull request marked "requires reseed", stop the server and run:
+
+```bash
+# Windows (cmd):          del instance\mini_shop.db
+# Windows (PowerShell):   Remove-Item instance\mini_shop.db
+# macOS/Linux:            rm instance/mini_shop.db
+python seed.py
+```
+
+Automated tests are not affected: each test builds its own temporary database from the current models.
+
+The shared MySQL database is only dropped and re-created with the team's agreement.
 
 ## How to make a code change
 
@@ -253,7 +280,7 @@ For each Assignment 4 or Assignment 5 feature:
 8. Open a pull request and request peer review.
 9. Update the SRS, diagrams, traceability matrix, backlog, and risk records affected by the change.
 
-Because this starter does not use migrations, model changes require students to recreate their local SQLite database or agree as a team how to update the shared MySQL database. Never reset a shared database without team approval.
+Model changes that alter tables require everyone to recreate their local database; see [Changing the database schema](#changing-the-database-schema). Never reset a shared database without team approval.
 
 ## Git and teamwork rules
 
@@ -274,10 +301,17 @@ seed.py                      creates tables and sample data
 mini_shop/database.py        database engine and sessions
 mini_shop/models.py          SQLAlchemy database models
 mini_shop/schemas.py         Pydantic validation models
-mini_shop/main.py            Flask customer and admin routes
+mini_shop/cart.py            cart rules: session cart, saved cart, guest-cart merge
+mini_shop/catalog.py         catalog search, category filter, and sorting
+mini_shop/checkout.py        order creation in one database transaction
+mini_shop/main.py            Flask app: configuration, shared hooks, blueprint registration
+mini_shop/helpers.py         session, login, and CSRF helpers shared by all routes
+mini_shop/blueprints/        routes grouped by feature (catalog, cart, checkout, admin)
 templates/                   server-rendered Jinja pages
 static/styles.css            a few project-specific styles
-tests/test_app.py            starter automated tests
+tests/conftest.py            shared test fixtures (temporary database, test client)
+tests/test_app.py            inherited starter tests
+tests/test_core_modifications.py  catalog, cart, persistent cart, merge and checkout tests
 requirements.txt             Python packages
 .env.example                 configuration example
 ```
@@ -288,7 +322,7 @@ Most application behavior belongs in Python. Templates should display data and c
 
 The supplied resources remain part of the project handover and use the same Flask terminology as the starter code.
 
-In the supplied sequence diagrams, the lifeline labeled **Flask App** represents the code in `mini_shop/main.py`. The actors, messages, database operations, customer flow, admin flow, and expected behavior apply unless your approved requirements analysis documents a correction.
+In the sequence diagrams, the **Route/Controller** lifelines are the feature blueprints in `mini_shop/blueprints/` (for example, the Cart Route/Controller is `mini_shop/blueprints/cart.py`), and the **Session/Auth Helper** lifeline is `mini_shop/helpers.py`. The actors, messages, database operations, customer flow, admin flow, and expected behavior apply unless your approved requirements analysis documents a correction.
 
 ## Common problems
 
@@ -302,7 +336,7 @@ Activate `.venv` and run `python -m pip install -r requirements.txt`.
 Stop the server and run `python seed.py` using the same `.env` configuration.
 
 **The page has no styling**  
-Bootstrap is loaded from a CDN. Check your internet connection. Core application behavior should still work without the stylesheet.
+Tailwind CSS is loaded from a CDN. Check your internet connection. Core application behavior should still work without the stylesheet.
 
 **MySQL says access denied**  
 Check the database username, password, and privileges. Confirm that `.env` contains the same values.

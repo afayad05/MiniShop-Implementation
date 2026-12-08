@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}My profile - Mini Shop{% endblock %}
+{% block content %}
+  <div class="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <h1 class="text-2xl font-bold">My profile</h1>
+      <a href="/profile/edit" class="rounded-md bg-indigo-600 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-indigo-500">Edit profile</a>
+    </div>
+    <dl class="mt-6 divide-y divide-slate-100 text-sm">
+      <div class="grid gap-1 py-3 sm:grid-cols-3"><dt class="font-medium text-slate-500">Name</dt><dd class="sm:col-span-2">{{ customer.name }}</dd></div>
+      <div class="grid gap-1 py-3 sm:grid-cols-3"><dt class="font-medium text-slate-500">Email</dt><dd class="break-all sm:col-span-2">{{ customer.email }}</dd></div>
+      <div class="grid gap-1 py-3 sm:grid-cols-3">
+        <dt class="font-medium text-slate-500">Shipping address</dt>
+        <dd class="whitespace-pre-line sm:col-span-2">{{ customer.shipping_address or "Not set. It will be filled in at checkout once you add one." }}</dd>
+      </div>
+      <div class="grid gap-1 py-3 sm:grid-cols-3"><dt class="font-medium text-slate-500">Member since</dt><dd class="sm:col-span-2">{{ customer.created_at.strftime("%B %d, %Y") }}</dd></div>
+    </dl>
+  </div>
+{% endblock %}

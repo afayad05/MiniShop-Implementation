@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% from "_order_macros.html" import status_badge %}
+{% block title %}Orders - Admin - Mini Shop{% endblock %}
+{% block content %}
+  {% include "admin/_admin_nav.html" %}
+  <p class="text-xs font-semibold uppercase tracking-wide text-indigo-600">Admin</p>
+  <h1 class="text-3xl font-bold tracking-tight">Orders</h1>
+
+  <div class="mt-6 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+    <table class="w-full min-w-[44rem] text-left text-sm">
+      <thead class="bg-slate-50 text-slate-600">
+        <tr><th class="px-4 py-3 font-medium">Order</th><th class="px-4 py-3 font-medium">Placed</th><th class="px-4 py-3 font-medium">Customer</th><th class="px-4 py-3 font-medium">Items</th><th class="px-4 py-3 font-medium">Total</th><th class="px-4 py-3 font-medium">Status</th><th class="px-4 py-3 font-medium"><span class="sr-only">Actions</span></th></tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for order in orders %}
+          <tr>
+            <td class="px-4 py-3 font-medium">#{{ order.id }}</td>
+            <td class="px-4 py-3">{{ order.created_at.strftime("%b %d, %Y") }}</td>
+            <td class="px-4 py-3">
+              {{ order.customer_name }}
+              <span class="block text-xs text-slate-500">{{ "Registered" if order.customer_id else "Guest" }}</span>
+            </td>
+            <td class="px-4 py-3">{{ order.items|sum(attribute="quantity") }}</td>
+            <td class="px-4 py-3">${{ '%.2f'|format(order.total) }}</td>
+            <td class="px-4 py-3">{{ status_badge(order.status) }}</td>
+            <td class="px-4 py-3"><a class="rounded-md border border-indigo-200 px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-50" href="/admin/orders/{{ order.id }}">View</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="7" class="px-4 py-6 text-center text-slate-500">No orders yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

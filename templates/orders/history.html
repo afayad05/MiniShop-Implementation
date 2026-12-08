@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_order_macros.html" import status_badge %}
+{% block title %}My orders - Mini Shop{% endblock %}
+{% block content %}
+  <h1 class="text-3xl font-bold tracking-tight">My orders</h1>
+  {% if orders %}
+    <ul class="mt-6 divide-y divide-slate-200 rounded-xl border border-slate-200 bg-white shadow-sm">
+      {% for order in orders %}
+        <li>
+          <a href="/orders/{{ order.id }}" class="flex flex-col gap-2 p-4 hover:bg-slate-50 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+              <p class="font-semibold">Order #{{ order.id }}</p>
+              <p class="text-sm text-slate-600">{{ order.created_at.strftime("%B %d, %Y") }} · {{ order.items|sum(attribute="quantity") }} item{{ '' if order.items|sum(attribute="quantity") == 1 else 's' }}</p>
+            </div>
+            <div class="flex items-center gap-4">
+              {{ status_badge(order.status) }}
+              <span class="w-24 text-right font-semibold">${{ '%.2f'|format(order.total) }}</span>
+              <span class="text-sm font-medium text-indigo-600">Details →</span>
+            </div>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <div class="mt-6 rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+      <p class="font-medium">No orders yet.</p>
+      <a href="/" class="mt-2 inline-block text-sm font-medium text-indigo-600 hover:underline">Browse products</a>
+    </div>
+  {% endif %}
+{% endblock %}

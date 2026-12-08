@@ -1,4 +1,7 @@
-"""Create a small set of demonstration data for the student starter."""
+"""Create a small set of demonstration data.
+
+Running it again is safe: existing categories, products and accounts are kept.
+"""
 
 import os
 
@@ -6,6 +9,18 @@ from sqlalchemy import select
 
 from mini_shop.database import Base, SessionLocal, engine
 from mini_shop.models import Admin, Category, Product
+
+
+SAMPLE_PRODUCTS = [
+    # (name, description, price, category, stock_quantity)
+    ("Python Pocket Guide", "A compact reference for Python fundamentals.", "18.99", "Books", 25),
+    ("Clean Code Notebook", "A dotted notebook for sketching designs and notes.", "9.50", "Books", 40),
+    ("Desk Plant", "A low-maintenance plant for a study space.", "12.50", "Home", 15),
+    ("Ceramic Mug", "A 350 ml mug that keeps coffee warm through a lecture.", "14.00", "Home", 30),
+    ("USB-C Study Lamp", "An adjustable lamp with three brightness levels.", "27.00", "Technology", 10),
+    # Deliberately out of stock so the "Out of stock" behavior can be seen (FR-CAT-06, FR-CRT-04).
+    ("Wireless Earbuds", "Compact earbuds with a charging case.", "49.99", "Technology", 0),
+]
 
 
 def seed():
@@ -23,11 +38,14 @@ def seed():
 
         if database.scalar(select(Product).limit(1)) is None:
             database.add_all(
-                [
-                    Product(name="Python Pocket Guide", description="A compact reference for Python fundamentals.", price="18.99", category=categories["Books"]),
-                    Product(name="Desk Plant", description="A low-maintenance plant for a study space.", price="12.50", category=categories["Home"]),
-                    Product(name="USB-C Study Lamp", description="An adjustable lamp with three brightness levels.", price="27.00", category=categories["Technology"]),
-                ]
+                Product(
+                    name=name,
+                    description=description,
+                    price=price,
+                    category=categories[category],
+                    stock_quantity=stock,
+                )
+                for name, description, price, category, stock in SAMPLE_PRODUCTS
             )
 
         admin = database.scalar(select(Admin).where(Admin.username == "admin"))

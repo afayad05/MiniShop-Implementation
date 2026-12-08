@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Request not accepted - Mini Shop{% endblock %}
+{% block content %}
+  <div class="py-16 text-center">
+    <h1 class="text-3xl font-bold">We could not accept that request</h1>
+    <p class="mx-auto mt-4 max-w-md text-slate-600">
+      The form may have expired, or it was sent from another site. Nothing was changed.
+      Go back, refresh the page, and try again.
+    </p>
+    <a href="/" class="mt-6 inline-block font-medium text-indigo-600 hover:underline">Go to products</a>
+  </div>
+{% endblock %}
