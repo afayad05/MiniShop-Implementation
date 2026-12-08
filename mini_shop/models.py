@@ -67,17 +67,17 @@ class PasswordAuthMixin:
 
 
 class Category(Base):
-    __tablename__ = "categories"
+    __tablename__ = "category"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     products: Mapped[list["Product"]] = relationship(back_populates="category")
 
 
 class Product(Base):
-    __tablename__ = "products"
+    __tablename__ = "product"
     __table_args__ = (
-        CheckConstraint("price >= 0", name="ck_products_price_nonnegative"),
-        CheckConstraint("stock_quantity >= 0", name="ck_products_stock_nonnegative"),
+        CheckConstraint("price >= 0", name="ck_product_price_nonnegative"),
+        CheckConstraint("stock_quantity >= 0", name="ck_product_stock_nonnegative"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(150), nullable=False, index=True)
@@ -88,7 +88,7 @@ class Product(Base):
     stock_quantity: Mapped[int] = mapped_column(default=0, nullable=False)
     # ER-01: deleting a category leaves its products uncategorized (ON DELETE SET NULL).
     category_id: Mapped[int | None] = mapped_column(
-        ForeignKey("categories.id", ondelete="SET NULL"), nullable=True, index=True
+        ForeignKey("category.id", ondelete="SET NULL"), nullable=True, index=True
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
@@ -114,7 +114,7 @@ class Product(Base):
 
 
 class Admin(PasswordAuthMixin, Base):
-    __tablename__ = "admins"
+    __tablename__ = "admin"
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
@@ -132,7 +132,7 @@ class Customer(PasswordAuthMixin, Base):
     DELETED is the row being removed, so it cannot be reactivated (PB-054).
     """
 
-    __tablename__ = "customers"
+    __tablename__ = "customer"
     id: Mapped[int] = mapped_column(primary_key=True)
     name: Mapped[str] = mapped_column(String(100), nullable=False)
     email: Mapped[str] = mapped_column(String(255), unique=True, nullable=False)
@@ -171,10 +171,10 @@ class Customer(PasswordAuthMixin, Base):
 class Cart(Base):
     """Saved cart of a registered customer (FR-CRT-05). Guests use the session cart."""
 
-    __tablename__ = "carts"
+    __tablename__ = "cart"
     id: Mapped[int] = mapped_column(primary_key=True)
     customer_id: Mapped[int] = mapped_column(
-        ForeignKey("customers.id", ondelete="CASCADE"), unique=True, nullable=False
+        ForeignKey("customer.id", ondelete="CASCADE"), unique=True, nullable=False
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
@@ -185,14 +185,14 @@ class Cart(Base):
 
 
 class CartItem(Base):
-    __tablename__ = "cart_items"
+    __tablename__ = "cart_item"
     __table_args__ = (
-        UniqueConstraint("cart_id", "product_id", name="uq_cart_items_cart_product"),
-        CheckConstraint("quantity > 0", name="ck_cart_items_quantity_positive"),
+        UniqueConstraint("cart_id", "product_id", name="uq_cart_item_cart_product"),
+        CheckConstraint("quantity > 0", name="ck_cart_item_quantity_positive"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
-    cart_id: Mapped[int] = mapped_column(ForeignKey("carts.id", ondelete="CASCADE"), nullable=False)
-    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    cart_id: Mapped[int] = mapped_column(ForeignKey("cart.id", ondelete="CASCADE"), nullable=False)
+    product_id: Mapped[int] = mapped_column(ForeignKey("product.id", ondelete="CASCADE"), nullable=False)
     quantity: Mapped[int] = mapped_column(nullable=False)
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     cart: Mapped[Cart] = relationship(back_populates="items")
@@ -210,10 +210,10 @@ class WishlistError(ValueError):
 class Wishlist(Base):
     """A registered customer's wishlist (ER-01 ``wishlist``, CD-01, UC-12)."""
 
-    __tablename__ = "wishlists"
+    __tablename__ = "wishlist"
     id: Mapped[int] = mapped_column(primary_key=True)
     customer_id: Mapped[int] = mapped_column(
-        ForeignKey("customers.id", ondelete="CASCADE"), unique=True, nullable=False
+        ForeignKey("customer.id", ondelete="CASCADE"), unique=True, nullable=False
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     customer: Mapped[Customer] = relationship(back_populates="wishlist")
@@ -255,11 +255,11 @@ class Wishlist(Base):
 class WishlistItem(Base):
     """A product saved to a wishlist (ER-01 ``wishlist_item``)."""
 
-    __tablename__ = "wishlist_items"
-    __table_args__ = (UniqueConstraint("wishlist_id", "product_id", name="uq_wishlist_items_wishlist_product"),)
+    __tablename__ = "wishlist_item"
+    __table_args__ = (UniqueConstraint("wishlist_id", "product_id", name="uq_wishlist_item_wishlist_product"),)
     id: Mapped[int] = mapped_column(primary_key=True)
-    wishlist_id: Mapped[int] = mapped_column(ForeignKey("wishlists.id", ondelete="CASCADE"), nullable=False)
-    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    wishlist_id: Mapped[int] = mapped_column(ForeignKey("wishlist.id", ondelete="CASCADE"), nullable=False)
+    product_id: Mapped[int] = mapped_column(ForeignKey("product.id", ondelete="CASCADE"), nullable=False)
     added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     wishlist: Mapped[Wishlist] = relationship(back_populates="items")
     product: Mapped["Product"] = relationship()
@@ -287,7 +287,7 @@ class Order(Base):
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     customer_id: Mapped[int | None] = mapped_column(
-        ForeignKey("customers.id", ondelete="SET NULL"), nullable=True
+        ForeignKey("customer.id", ondelete="SET NULL"), nullable=True
     )
     customer_name: Mapped[str] = mapped_column(String(100), nullable=False)
     email: Mapped[str] = mapped_column(String(255), nullable=False)
@@ -302,15 +302,15 @@ class Order(Base):
 
 
 class OrderItem(Base):
-    __tablename__ = "order_items"
+    __tablename__ = "order_item"
     __table_args__ = (
-        CheckConstraint("quantity > 0", name="ck_order_items_quantity_positive"),
-        CheckConstraint("unit_price >= 0", name="ck_order_items_price_nonnegative"),
+        CheckConstraint("quantity > 0", name="ck_order_item_quantity_positive"),
+        CheckConstraint("unit_price >= 0", name="ck_order_item_price_nonnegative"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     order_id: Mapped[int] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), nullable=False)
     product_id: Mapped[int | None] = mapped_column(
-        ForeignKey("products.id", ondelete="SET NULL"), nullable=True
+        ForeignKey("product.id", ondelete="SET NULL"), nullable=True
     )
     product_name: Mapped[str] = mapped_column(String(150), nullable=False)
     quantity: Mapped[int] = mapped_column(nullable=False)
