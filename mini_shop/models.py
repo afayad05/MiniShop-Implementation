@@ -1,4 +1,25 @@
-"""SQLAlchemy models for the Mini Shop database.
+"""SQLAlchemy models for the Mini Shop database (CD-01, ER-01, data dictionary).
+
+Changing the schema
+-------------------
+The project has no migration tool (PB-049 was removed; see "Changing the
+database schema" in the README). ``seed.py`` creates tables only when they do
+not exist yet, so an existing local database keeps its old structure.
+
+Any change in this file that alters a table - adding, removing or renaming a
+column, or changing a type, length, nullability, default, unique/check
+constraint or foreign-key rule - makes every teammate's local database out of
+date. The app then fails with errors such as "no such column" or
+"NOT NULL constraint failed". After such a change:
+
+1. Tell the person running the code to delete ``instance/mini_shop.db`` and run
+   ``python seed.py`` (the shared MySQL database is only reset with the team's
+   agreement).
+2. Say "requires reseed" and why in the commit message and pull request, so the
+   rest of the team knows to do the same after pulling.
+3. Update ER-01 and the data dictionary if the change is not already in them.
+
+Adding methods or properties that do not change columns needs none of this.
 """
 
 from datetime import UTC, datetime
@@ -94,8 +115,17 @@ class Admin(PasswordAuthMixin, Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
+def normalize_email(email: str) -> str:
+    """Emails are stored lower-case so uniqueness ignores capitalization."""
+    return str(email).strip().lower()
+
+
 class Customer(PasswordAuthMixin, Base):
-    """Registered customer account (ER-01 ``customer``, STM-02)."""
+    """Registered customer account (ER-01 ``customer``, CD-01, STM-02).
+
+    STM-02 states: ACTIVE (``is_active`` true) and DISABLED (false) are stored;
+    DELETED is the row being removed, so it cannot be reactivated (PB-054).
+    """
 
     __tablename__ = "customers"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -107,6 +137,27 @@ class Customer(PasswordAuthMixin, Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
     cart: Mapped["Cart | None"] = relationship(back_populates="customer", cascade="all, delete-orphan", uselist=False)
     orders: Mapped[list["Order"]] = relationship(back_populates="customer", passive_deletes=True)
+
+    @classmethod
+    def create_account(cls, name: str, email: str, password: str, shipping_address: str | None = None) -> "Customer":
+        """A new ACTIVE account with a salted password hash (FR-ACC-01, NFR-SEC-01)."""
+        customer = cls(name=name, email=normalize_email(email), shipping_address=shipping_address or None)
+        customer.set_password(password)
+        return customer
+
+    def update_profile(self, name: str, email: str, shipping_address: str | None):
+        """FR-ACC-05 / FR-ADM-05. The caller checks the email is not used by another account."""
+        self.name = name
+        self.email = normalize_email(email)
+        self.shipping_address = shipping_address or None
+
+    def disable(self):
+        """STM-02 ACTIVE -> DISABLED: the account is kept but login is rejected."""
+        self.is_active = False
+
+    def enable(self):
+        """STM-02 DISABLED -> ACTIVE."""
+        self.is_active = True
 
 
 class Cart(Base):

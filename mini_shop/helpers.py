@@ -9,7 +9,7 @@ from urllib.parse import urlparse
 
 from flask import abort, flash, g, redirect, request, session, url_for
 
-from .cart import PersistentCart, SessionCart
+from .cart import SESSION_CART_KEY, PersistentCart, SessionCart
 from .database import SessionLocal
 from .models import Customer
 
@@ -72,6 +72,38 @@ def require_admin():
     return None
 
 
+def current_path():
+    """This request's path and query string, for returning here after login."""
+    query = request.query_string.decode()
+    return request.path + (f"?{query}" if query else "")
+
+
+def require_customer():
+    """Send a visitor who is not logged in to the login page, then back here (UC-09 2a, UC-12 1a).
+
+    For a form submission the return target is the page the form was on.
+    """
+    if get_current_customer() is not None:
+        return None
+    flash("Please log in to continue.", "warning")
+    target = current_path() if request.method == "GET" else safe_next_path(request.referrer)
+    return redirect(url_for("account.login_page", next=target), code=303)
+
+
+def start_customer_session(customer):
+    """Replace the session with a fresh one for this customer (SD-02 "Create customer session").
+
+    Returns the guest cart items that were in the old session so the caller can
+    merge them into the saved cart (UC-07, SD-04).
+    """
+    guest_items = dict(session.get(SESSION_CART_KEY, {}))
+    session.clear()
+    ensure_csrf_token()
+    session["customer_id"] = customer.id
+    g.pop("current_customer", None)
+    return guest_items
+
+
 def find_or_404(model, item_id):
     item = get_db().get(model, item_id)
     if item is None:
@@ -79,12 +111,25 @@ def find_or_404(model, item_id):
     return item
 
 
+def safe_next_path(target):
+    """A path on this site to redirect to, or None.
+
+    Accepts a relative path ("/profile?x=1") or a full URL on this host (a
+    referrer). Anything pointing at another site is refused, so a crafted
+    link cannot use login to send a customer elsewhere (open redirect).
+    """
+    if not target or "\\" in target:
+        return None
+    parsed = urlparse(target)
+    if parsed.scheme not in ("", "http", "https") or parsed.netloc not in ("", request.host):
+        return None
+    path = parsed.path or "/"
+    if not path.startswith("/") or path.startswith("//"):
+        return None
+    return path + (f"?{parsed.query}" if parsed.query else "")
+
+
 def redirect_back(default_endpoint="catalog.index"):
     """Return to the page the form was on, but only within this site."""
-    target = request.form.get("next") or request.referrer or ""
-    parsed = urlparse(target)
-    if target and parsed.netloc in ("", request.host) and parsed.scheme in ("", "http", "https"):
-        path = parsed.path or "/"
-        if path.startswith("/") and not path.startswith("//"):
-            return redirect(path + (f"?{parsed.query}" if parsed.query else ""), code=303)
-    return redirect(url_for(default_endpoint), code=303)
+    path = safe_next_path(request.form.get("next")) or safe_next_path(request.referrer)
+    return redirect(path or url_for(default_endpoint), code=303)

@@ -2,7 +2,7 @@
 
 from decimal import Decimal
 
-from pydantic import BaseModel, ConfigDict, EmailStr, Field, ValidationError
+from pydantic import BaseModel, ConfigDict, EmailStr, Field, ValidationError, ValidationInfo, field_validator
 
 
 class CheckoutForm(BaseModel):
@@ -42,3 +42,70 @@ class ProductForm(BaseModel):
     category_id: int | None = Field(default=None, gt=0)
     stock_quantity: int = Field(default=0, ge=0, le=1_000_000)
     is_active: bool = True
+
+
+# ---------------------------------------------------------------- customer accounts (UC-05, UC-06, UC-09)
+
+class RegistrationForm(BaseModel):
+    """FR-ACC-01, UC-05 step 4: required fields and matching passwords."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=2, max_length=100)
+    email: EmailStr = Field(max_length=255)
+    password: str = Field(min_length=8, max_length=128)
+    confirm_password: str
+
+    @field_validator("confirm_password")
+    @classmethod
+    def passwords_match(cls, value, info: ValidationInfo):
+        if "password" in info.data and value != info.data["password"]:
+            raise ValueError("Passwords do not match.")
+        return value
+
+
+REGISTRATION_FIELD_HINTS = {
+    "name": "Enter your name (2 to 100 characters).",
+    "email": "Enter a valid email address, such as name@example.com.",
+    "password": "Use at least 8 characters.",
+    "confirm_password": "Re-enter the same password.",
+}
+
+
+class LoginForm(BaseModel):
+    """FR-ACC-02, UC-06 step 4."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    email: EmailStr
+    password: str = Field(min_length=1)
+
+
+LOGIN_FIELD_HINTS = {
+    "email": "Enter the email address you registered with.",
+    "password": "Enter your password.",
+}
+
+
+class ProfileForm(BaseModel):
+    """FR-ACC-05, UC-09 step 6 (also used by administrators, FR-ADM-05)."""
+
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    name: str = Field(min_length=2, max_length=100)
+    email: EmailStr = Field(max_length=255)
+    shipping_address: str = Field(default="", max_length=500)
+
+    @field_validator("shipping_address")
+    @classmethod
+    def address_blank_or_complete(cls, value):
+        if value and len(value) < 10:
+            raise ValueError("Address too short")
+        return value
+
+
+PROFILE_FIELD_HINTS = {
+    "name": "Enter your name (2 to 100 characters).",
+    "email": "Enter a valid email address, such as name@example.com.",
+    "shipping_address": "Leave blank, or enter a full shipping address (10 to 500 characters).",
+}

@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% from "_form_macros.html" import text_field, error_banner %}
+{% block title %}Edit profile - Mini Shop{% endblock %}
+{% block content %}
+  <form method="post" action="/profile/edit" class="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <h1 class="text-2xl font-bold">Edit profile</h1>
+    {{ error_banner(errors) }}
+    {{ text_field("name", "Name", form.get("name", ""), errors.name, attrs='required minlength="2" maxlength="100" autocomplete="name"') }}
+    {{ text_field("email", "Email", form.get("email", ""), errors.email, type="email", attrs='required maxlength="255" autocomplete="email"') }}
+    {{ text_field("shipping_address", "Default shipping address (optional)", form.get("shipping_address", ""), errors.shipping_address, type="textarea", attrs='minlength="10" maxlength="500" autocomplete="street-address"') }}
+    <p class="mt-1 text-xs text-slate-500">Used to fill in the checkout form.</p>
+    <div class="mt-6 flex items-center gap-3">
+      <button class="rounded-md bg-indigo-600 px-5 py-2 font-semibold text-white hover:bg-indigo-500">Save changes</button>
+      <a class="text-sm font-medium text-slate-600 hover:underline" href="/profile">Cancel</a>
+    </div>
+  </form>
+{% endblock %}

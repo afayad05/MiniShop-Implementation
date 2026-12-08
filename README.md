@@ -238,7 +238,31 @@ For SQLite, stop the server, delete `instance/mini_shop.db`, and run `python see
 
 Resetting MySQL deletes shared data and should only be done with your team’s agreement. Do not drop a team database just to fix one person’s setup problem.
 
-There is no migration system in this starter. When the team changes a SQLAlchemy model, agree on how local development databases will be recreated and record the decision.
+## Changing the database schema
+
+The team decided not to add a migration tool (backlog item PB-049, removed). Instead, a local database is recreated whenever the schema changes.
+
+`seed.py` only creates tables that do not exist yet. It never alters an existing table, so after a model change an old `instance/mini_shop.db` keeps its old structure and the app fails with errors such as `no such column: orders.shipping_address` or `NOT NULL constraint failed`.
+
+**A schema change** is any edit to `mini_shop/models.py` that adds, removes or renames a column, or changes a type, length, nullability, default, constraint or foreign-key rule. Adding a method or property is not a schema change.
+
+When you make a schema change:
+
+1. Write **"requires reseed"** in the commit message and pull request, with the reason.
+2. Update ER-01 and the data dictionary if they do not already describe the change.
+
+When you pull a commit or merge a pull request marked "requires reseed", stop the server and run:
+
+```bash
+# Windows (cmd):          del instance\mini_shop.db
+# Windows (PowerShell):   Remove-Item instance\mini_shop.db
+# macOS/Linux:            rm instance/mini_shop.db
+python seed.py
+```
+
+Automated tests are not affected: each test builds its own temporary database from the current models.
+
+The shared MySQL database is only dropped and re-created with the team's agreement.
 
 ## How to make a code change
 
@@ -254,7 +278,7 @@ For each Assignment 4 or Assignment 5 feature:
 8. Open a pull request and request peer review.
 9. Update the SRS, diagrams, traceability matrix, backlog, and risk records affected by the change.
 
-Because this starter does not use migrations, model changes require students to recreate their local SQLite database or agree as a team how to update the shared MySQL database. Never reset a shared database without team approval.
+Model changes that alter tables require everyone to recreate their local database; see [Changing the database schema](#changing-the-database-schema). Never reset a shared database without team approval.
 
 ## Git and teamwork rules
 
