@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% from "_order_macros.html" import status_badge, items_table, shipping_box %}
+{% block title %}Order #{{ order.id }} - Mini Shop{% endblock %}
+{% block content %}
+  <a href="/orders" class="text-sm font-medium text-indigo-600 hover:underline">← Back to my orders</a>
+  <div class="mt-4 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+      <div>
+        <h1 class="text-2xl font-bold">Order #{{ order.id }}</h1>
+        <p class="mt-1 text-sm text-slate-600">Placed {{ order.created_at.strftime("%B %d, %Y") }}</p>
+      </div>
+      <div class="text-sm">Status: {{ status_badge(order.status) }}</div>
+    </div>
+    <div class="mt-6">{{ items_table(order) }}</div>
+    <div class="mt-6">{{ shipping_box(order) }}</div>
+  </div>
+{% endblock %}

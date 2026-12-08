@@ -1,4 +1,7 @@
-"""Checkout & Orders blueprint: checkout form, order placement, confirmation (UC-04, SD-05)."""
+"""Checkout & Orders blueprint: checkout, confirmation, order history and details.
+
+UC-04 (SD-05), UC-10, UC-11.
+"""
 
 import secrets
 
@@ -7,7 +10,7 @@ from pydantic import ValidationError
 from sqlalchemy import select
 
 from ..checkout import CheckoutError, StockError, place_order
-from ..helpers import check_csrf, find_or_404, get_active_cart, get_current_customer, get_db
+from ..helpers import check_csrf, find_or_404, get_active_cart, get_current_customer, get_db, require_customer
 from ..models import Order
 from ..schemas import CHECKOUT_FIELD_HINTS, CheckoutForm, field_errors
 
@@ -133,3 +136,33 @@ def order_confirmation(order_id):
     if not (placed_here or owned):
         abort(404)
     return render_template("confirmation.html", order=order)
+
+
+# ---------------------------------------------------------------- order history and details (UC-10, UC-11)
+
+@bp.route("/orders")
+def order_history():
+    """FR-ORD-07: the logged-in customer's orders, newest first."""
+    login_redirect = require_customer()
+    if login_redirect:
+        return login_redirect
+    orders = get_db().scalars(
+        select(Order)
+        .where(Order.customer_id == get_current_customer().id)
+        .order_by(Order.created_at.desc(), Order.id.desc())
+    ).all()
+    return render_template("orders/history.html", orders=orders)
+
+
+@bp.route("/orders/<int:order_id>")
+def order_detail(order_id):
+    """FR-ORD-08: one order, only if it belongs to the logged-in customer (UC-11 step 2)."""
+    login_redirect = require_customer()
+    if login_redirect:
+        return login_redirect
+    order = get_db().get(Order, order_id)
+    if order is None or order.customer_id != get_current_customer().id:
+        # UC-11 2a: another customer's order (for example an edited URL) shows
+        # nothing, and looks the same as an order that does not exist.
+        abort(404)
+    return render_template("orders/detail.html", order=order)

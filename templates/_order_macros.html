@@ -1,0 +1,34 @@
+{# Shared order display: confirmation (FR-ORD-05), customer details (FR-ORD-08), admin details (FR-ADM-07). #}
+{% macro status_badge(status) -%}
+  {% set tone = {
+    "Pending": "bg-amber-100 text-amber-800",
+    "Processing": "bg-sky-100 text-sky-800",
+    "Shipped": "bg-indigo-100 text-indigo-800",
+    "Delivered": "bg-emerald-100 text-emerald-800",
+    "Cancelled": "bg-slate-200 text-slate-700",
+  }.get(status, "bg-slate-100 text-slate-700") %}
+  <span class="inline-block rounded-full px-2.5 py-0.5 text-xs font-semibold {{ tone }}">{{ status }}</span>
+{%- endmacro %}
+
+{% macro items_table(order) -%}
+  <div class="overflow-x-auto">
+    <table class="w-full min-w-[28rem] text-sm">
+      <thead><tr class="border-b border-slate-200 text-left text-slate-500"><th class="py-2 font-medium">Item</th><th class="py-2 text-right font-medium">Qty</th><th class="py-2 text-right font-medium">Price</th><th class="py-2 text-right font-medium">Total</th></tr></thead>
+      <tbody>
+        {% for item in order.items %}
+          <tr class="border-b border-slate-100"><td class="py-2">{{ item.product_name }}</td><td class="py-2 text-right">{{ item.quantity }}</td><td class="py-2 text-right">${{ '%.2f'|format(item.unit_price) }}</td><td class="py-2 text-right">${{ '%.2f'|format(item.line_total) }}</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot><tr><td colspan="3" class="pt-3 text-right font-semibold">Total</td><td class="pt-3 text-right font-bold">${{ '%.2f'|format(order.total) }}</td></tr></tfoot>
+    </table>
+  </div>
+{%- endmacro %}
+
+{% macro shipping_box(order) -%}
+  <div class="rounded-lg bg-slate-50 p-4 text-sm">
+    <p class="font-medium">Shipping to</p>
+    <p class="mt-1 text-slate-600">{{ order.customer_name }}</p>
+    <p class="whitespace-pre-line text-slate-600">{{ order.shipping_address }}</p>
+    <p class="mt-2 text-slate-600">Confirmation sent to {{ order.email }}</p>
+  </div>
+{%- endmacro %}
