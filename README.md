@@ -278,7 +278,9 @@ mini_shop/schemas.py         Pydantic validation models
 mini_shop/cart.py            cart rules: session cart, saved cart, guest-cart merge
 mini_shop/catalog.py         catalog search, category filter, and sorting
 mini_shop/checkout.py        order creation in one database transaction
-mini_shop/main.py            Flask customer and admin routes
+mini_shop/main.py            Flask app: configuration, shared hooks, blueprint registration
+mini_shop/helpers.py         session, login, and CSRF helpers shared by all routes
+mini_shop/blueprints/        routes grouped by feature (catalog, cart, checkout, admin)
 templates/                   server-rendered Jinja pages
 static/styles.css            a few project-specific styles
 tests/conftest.py            shared test fixtures (temporary database, test client)
@@ -294,7 +296,7 @@ Most application behavior belongs in Python. Templates should display data and c
 
 The supplied resources remain part of the project handover and use the same Flask terminology as the starter code.
 
-In the supplied sequence diagrams, the lifeline labeled **Flask App** represents the code in `mini_shop/main.py`. The actors, messages, database operations, customer flow, admin flow, and expected behavior apply unless your approved requirements analysis documents a correction.
+In the sequence diagrams, the **Route/Controller** lifelines are the feature blueprints in `mini_shop/blueprints/` (for example, the Cart Route/Controller is `mini_shop/blueprints/cart.py`), and the **Session/Auth Helper** lifeline is `mini_shop/helpers.py`. The actors, messages, database operations, customer flow, admin flow, and expected behavior apply unless your approved requirements analysis documents a correction.
 
 ## Common problems
 

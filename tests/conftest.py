@@ -6,6 +6,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
+import mini_shop.helpers as helpers_module
 import mini_shop.main as main_module
 from mini_shop.database import Base
 from mini_shop.models import Admin, Category, Product
@@ -44,7 +45,7 @@ def database_factory(tmp_path):
 
 @pytest.fixture()
 def client(database_factory, monkeypatch):
-    monkeypatch.setattr(main_module, "SessionLocal", database_factory)
+    monkeypatch.setattr(helpers_module, "SessionLocal", database_factory)
     main_module.app.config.update(TESTING=True, SECRET_KEY="test-secret-key")
     with main_module.app.test_client() as test_client:
         yield test_client
