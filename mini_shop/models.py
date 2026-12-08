@@ -266,7 +266,7 @@ class WishlistItem(Base):
 
 
 class OrderStatus:
-    """Allowed order statuses (STM-01). Transition rules are Task 3 (FR-ADM-08)."""
+    """Order statuses and the transitions allowed between them (STM-01, FR-ADM-08)."""
 
     PENDING = "Pending"
     PROCESSING = "Processing"
@@ -274,6 +274,20 @@ class OrderStatus:
     DELIVERED = "Delivered"
     CANCELLED = "Cancelled"
     ALL = (PENDING, PROCESSING, SHIPPED, DELIVERED, CANCELLED)
+
+    # STM-01: every arrow in the diagram, and nothing else. DELIVERED and
+    # CANCELLED are final states, so they have no next status.
+    TRANSITIONS = {
+        PENDING: (PROCESSING, CANCELLED),       # begin fulfillment / cancel order
+        PROCESSING: (SHIPPED, CANCELLED),       # dispatch order / cancel before shipment
+        SHIPPED: (DELIVERED,),                  # delivery confirmed
+        DELIVERED: (),
+        CANCELLED: (),
+    }
+
+
+class OrderStatusError(ValueError):
+    """A status change that STM-01 does not allow. The message is shown to the administrator."""
 
 
 class Order(Base):
@@ -300,6 +314,41 @@ class Order(Base):
     customer: Mapped[Customer | None] = relationship(back_populates="orders")
     items: Mapped[list["OrderItem"]] = relationship(back_populates="order", cascade="all, delete-orphan")
 
+    # ---- STM-01 behavior (CD-01 Order operations)
+
+    def allowed_next_statuses(self) -> tuple[str, ...]:
+        return OrderStatus.TRANSITIONS.get(self.status, ())
+
+    def can_transition_to(self, status: str) -> bool:
+        return status in self.allowed_next_statuses()
+
+    @property
+    def is_final(self) -> bool:
+        return not self.allowed_next_statuses()
+
+    def update_status(self, status: str):
+        """Move to ``status`` if STM-01 allows it (UC-17 step 3), else raise OrderStatusError (3a).
+
+        Cancelling returns the ordered units to stock, since checkout removed
+        them (CD-01 Product.restore_stock). Products deleted since the order was
+        placed are skipped.
+        """
+        if status not in OrderStatus.ALL:
+            raise OrderStatusError(f"“{status}” is not an order status.")
+        if not self.can_transition_to(status):
+            if self.is_final:
+                raise OrderStatusError(f"Order #{self.id} is {self.status}, which is final; its status cannot change.")
+            allowed = " or ".join(self.allowed_next_statuses())
+            raise OrderStatusError(
+                f"Order #{self.id} cannot go from {self.status} to {status}. It can only move to {allowed}."
+            )
+        if status == OrderStatus.CANCELLED:
+            for item in self.items:
+                if item.product is not None:
+                    item.product.restore_stock(item.quantity)
+        self.status = status
+        self.status_updated_at = utc_now()
+
 
 class OrderItem(Base):
     __tablename__ = "order_item"
@@ -316,6 +365,8 @@ class OrderItem(Base):
     quantity: Mapped[int] = mapped_column(nullable=False)
     unit_price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     order: Mapped[Order] = relationship(back_populates="items")
+    # The product, while it still exists (ER-01 "ordered as", ON DELETE SET NULL).
+    product: Mapped["Product | None"] = relationship()
 
     @property
     def line_total(self):

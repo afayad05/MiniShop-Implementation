@@ -12,7 +12,7 @@ from flask import Flask, get_flashed_messages, render_template, session
 from sqlalchemy.exc import SQLAlchemyError
 
 from .blueprints import account, admin, cart, catalog, checkout, wishlist
-from .blueprints import admin_customers  # noqa: F401  (adds its routes to the admin blueprint)
+from .blueprints import admin_customers, admin_orders  # noqa: F401  (add their routes to the admin blueprint)
 from .helpers import close_db, ensure_csrf_token, get_active_cart, get_current_customer
 
 

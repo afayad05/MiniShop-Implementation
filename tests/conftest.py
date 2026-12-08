@@ -47,8 +47,10 @@ def database_factory(tmp_path):
 def client(database_factory, monkeypatch):
     monkeypatch.setattr(helpers_module, "SessionLocal", database_factory)
     main_module.app.config.update(TESTING=True, SECRET_KEY="test-secret-key")
-    with main_module.app.test_client() as test_client:
-        yield test_client
+    # Not used as a context manager on purpose: "with app.test_client()" keeps the
+    # last request's app context (and its ``g``) alive, and a second test client
+    # would then reuse it. Every request must start clean, as it does in production.
+    yield main_module.app.test_client()
 
 
 @pytest.fixture()
