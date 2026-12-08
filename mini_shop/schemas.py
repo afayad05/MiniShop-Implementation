@@ -35,10 +35,10 @@ def field_errors(error: ValidationError, hints: dict[str, str]) -> dict[str, str
 
 
 class ProductForm(BaseModel):
-    name: str = Field(min_length=1, max_length=120)
+    name: str = Field(min_length=1, max_length=150)
     description: str = Field(default="", max_length=2000)
     price: Decimal = Field(ge=0, decimal_places=2)
-    image_url: str = Field(default="", max_length=500)
+    image_url: str = Field(default="", max_length=255)
     category_id: int = Field(gt=0)
     stock_quantity: int = Field(default=0, ge=0, le=1_000_000)
     is_active: bool = True

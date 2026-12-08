@@ -43,7 +43,7 @@ class PasswordAuthMixin:
 class Category(Base):
     __tablename__ = "categories"
     id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
+    name: Mapped[str] = mapped_column(String(100), unique=True, nullable=False)
     products: Mapped[list["Product"]] = relationship(back_populates="category")
 
 
@@ -54,10 +54,10 @@ class Product(Base):
         CheckConstraint("stock_quantity >= 0", name="ck_products_stock_nonnegative"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
-    name: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(150), nullable=False, index=True)
     description: Mapped[str] = mapped_column(Text, default="", nullable=False)
     price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
-    image_url: Mapped[str] = mapped_column(String(500), default="", nullable=False)
+    image_url: Mapped[str | None] = mapped_column(String(255), default="", nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     stock_quantity: Mapped[int] = mapped_column(default=0, nullable=False)
     category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"), nullable=False, index=True)
@@ -84,13 +84,11 @@ class Admin(PasswordAuthMixin, Base):
     __tablename__ = "admins"
     id: Mapped[int] = mapped_column(primary_key=True)
     username: Mapped[str] = mapped_column(String(80), unique=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
 
 
 class Customer(PasswordAuthMixin, Base):
-    """Registered customer account (ER-01 ``customer``).
-
-    Only the data needed by the persistent cart is defined right now.
-    """
+    """Registered customer account (ER-01 ``customer``, STM-02)."""
 
     __tablename__ = "customers"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -163,9 +161,9 @@ class Order(Base):
     customer_id: Mapped[int | None] = mapped_column(
         ForeignKey("customers.id", ondelete="SET NULL"), nullable=True
     )
-    customer_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    customer_name: Mapped[str] = mapped_column(String(100), nullable=False)
     email: Mapped[str] = mapped_column(String(255), nullable=False)
-    address: Mapped[str] = mapped_column(Text, nullable=False)
+    shipping_address: Mapped[str] = mapped_column(Text, nullable=False)
     total: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     status: Mapped[str] = mapped_column(String(20), default=OrderStatus.PENDING, nullable=False)
     submission_token: Mapped[str] = mapped_column(String(64), unique=True, nullable=False)
@@ -179,18 +177,18 @@ class OrderItem(Base):
     __tablename__ = "order_items"
     __table_args__ = (
         CheckConstraint("quantity > 0", name="ck_order_items_quantity_positive"),
-        CheckConstraint("price_at_purchase >= 0", name="ck_order_items_price_nonnegative"),
+        CheckConstraint("unit_price >= 0", name="ck_order_items_price_nonnegative"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     order_id: Mapped[int] = mapped_column(ForeignKey("orders.id", ondelete="CASCADE"), nullable=False)
     product_id: Mapped[int | None] = mapped_column(
         ForeignKey("products.id", ondelete="SET NULL"), nullable=True
     )
-    product_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    product_name: Mapped[str] = mapped_column(String(150), nullable=False)
     quantity: Mapped[int] = mapped_column(nullable=False)
-    price_at_purchase: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
+    unit_price: Mapped[Decimal] = mapped_column(Numeric(10, 2), nullable=False)
     order: Mapped[Order] = relationship(back_populates="items")
 
     @property
     def line_total(self):
-        return self.price_at_purchase * self.quantity
+        return self.unit_price * self.quantity

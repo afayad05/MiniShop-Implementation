@@ -88,7 +88,7 @@ def place_order(
             customer_id=customer.id if customer else None,
             customer_name=form.name,
             email=str(form.email),
-            address=form.address,
+            shipping_address=form.address,
             total=cart.total(lines),
             submission_token=submission_token,
         )
@@ -98,7 +98,7 @@ def place_order(
                     product_id=line.product.id,
                     product_name=line.product.name,
                     quantity=line.quantity,
-                    price_at_purchase=line.product.price,
+                    unit_price=line.product.price,
                 )
             )
         database.add(order)

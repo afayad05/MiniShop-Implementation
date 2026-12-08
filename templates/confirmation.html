@@ -14,7 +14,7 @@
       <thead><tr class="border-b border-slate-200 text-left text-slate-500"><th class="py-2 font-medium">Item</th><th class="py-2 text-right font-medium">Qty</th><th class="py-2 text-right font-medium">Price</th><th class="py-2 text-right font-medium">Total</th></tr></thead>
       <tbody>
         {% for item in order.items %}
-          <tr class="border-b border-slate-100"><td class="py-2">{{ item.product_name }}</td><td class="py-2 text-right">{{ item.quantity }}</td><td class="py-2 text-right">${{ '%.2f'|format(item.price_at_purchase) }}</td><td class="py-2 text-right">${{ '%.2f'|format(item.line_total) }}</td></tr>
+          <tr class="border-b border-slate-100"><td class="py-2">{{ item.product_name }}</td><td class="py-2 text-right">{{ item.quantity }}</td><td class="py-2 text-right">${{ '%.2f'|format(item.unit_price) }}</td><td class="py-2 text-right">${{ '%.2f'|format(item.line_total) }}</td></tr>
         {% endfor %}
       </tbody>
       <tfoot><tr><td colspan="3" class="pt-3 text-right font-semibold">Total</td><td class="pt-3 text-right font-bold">${{ '%.2f'|format(order.total) }}</td></tr></tfoot>
@@ -22,7 +22,7 @@
 
     <div class="mt-6 rounded-lg bg-slate-50 p-4 text-sm">
       <p class="font-medium">Shipping to</p>
-      <p class="mt-1 whitespace-pre-line text-slate-600">{{ order.address }}</p>
+      <p class="mt-1 whitespace-pre-line text-slate-600">{{ order.shipping_address }}</p>
       <p class="mt-2 text-slate-600">Confirmation for {{ order.email }}</p>
     </div>
 

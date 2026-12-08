@@ -75,7 +75,7 @@ def prepare_session():
 
 
 def get_current_customer():
-    """need implementation for customer login."""
+    """The logged-in, active customer for this request, or None (NFR-SEC-02)."""
     if "current_customer" not in g:
         customer = None
         customer_id = session.get("customer_id")
@@ -557,6 +557,13 @@ def admin_category_delete(category_id):
         get_db().commit()
         flash("Category deleted.", "success")
     return redirect(url_for("admin_dashboard"), code=303)
+
+
+@app.errorhandler(400)
+def bad_request(error):
+    # Most 400s are a failed CSRF check: a stale form after the 30-minute session
+    # expiry, or a forged cross-site request (NFR-SEC-03, UC-04 4b). Nothing was changed.
+    return render_template("400.html"), 400
 
 
 @app.errorhandler(404)

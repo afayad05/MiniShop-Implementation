@@ -281,7 +281,9 @@ mini_shop/checkout.py        order creation in one database transaction
 mini_shop/main.py            Flask customer and admin routes
 templates/                   server-rendered Jinja pages
 static/styles.css            a few project-specific styles
-tests/test_app.py            starter automated tests
+tests/conftest.py            shared test fixtures (temporary database, test client)
+tests/test_app.py            inherited starter tests
+tests/test_core_modifications.py  catalog, cart, persistent cart, merge and checkout tests
 requirements.txt             Python packages
 .env.example                 configuration example
 ```
