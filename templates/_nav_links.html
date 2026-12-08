@@ -1,0 +1,14 @@
+<a class="{{ nav_link }}" href="/">Products</a>
+<a class="{{ nav_link }}" href="/cart">Cart ({{ cart_count }})</a>
+{% if current_customer %}
+  <span class="px-3 py-2 text-sm text-slate-400">Hi, {{ current_customer.name.split()[0] }}</span>
+{% endif %}
+{% if current_admin %}
+  <a class="{{ nav_link }}" href="/admin">Admin</a>
+  <form method="post" action="/admin/logout">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <button class="{{ nav_link }} w-full text-left">Logout</button>
+  </form>
+{% else %}
+  <a class="{{ nav_link }}" href="/admin/login">Admin login</a>
+{% endif %}

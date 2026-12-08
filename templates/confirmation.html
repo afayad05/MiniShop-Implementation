@@ -1,12 +1,31 @@
 {% extends "base.html" %}
 {% block title %}Order confirmed - Mini Shop{% endblock %}
 {% block content %}
-  <div class="card card-body shadow-sm text-center mx-auto p-5" style="max-width: 42rem">
-    <div class="display-3 text-success">✓</div>
-    <h1 class="fw-bold">Order received</h1>
-    <p class="text-secondary">Thanks, {{ order.customer_name }}. Your mock order number is <strong>#{{ order.id }}</strong>.</p>
-    <p>Total: <strong>${{ '%.2f'|format(order.total) }}</strong></p>
-    <a href="/">Return to products</a>
+  <div class="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm sm:p-10">
+    <div class="text-center">
+      <div class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-2xl text-emerald-700" aria-hidden="true">✓</div>
+      <h1 class="mt-4 text-2xl font-bold">Order received</h1>
+      <p class="mt-2 text-slate-600">Thanks, {{ order.customer_name }}. Your mock order number is <strong>#{{ order.id }}</strong>.</p>
+      <p class="mt-1 text-sm text-slate-500">Status: {{ order.status }}</p>
+    </div>
+
+    {# Order details on the confirmation page (FR-ORD-05). #}
+    <table class="mt-8 w-full text-sm">
+      <thead><tr class="border-b border-slate-200 text-left text-slate-500"><th class="py-2 font-medium">Item</th><th class="py-2 text-right font-medium">Qty</th><th class="py-2 text-right font-medium">Price</th><th class="py-2 text-right font-medium">Total</th></tr></thead>
+      <tbody>
+        {% for item in order.items %}
+          <tr class="border-b border-slate-100"><td class="py-2">{{ item.product_name }}</td><td class="py-2 text-right">{{ item.quantity }}</td><td class="py-2 text-right">${{ '%.2f'|format(item.price_at_purchase) }}</td><td class="py-2 text-right">${{ '%.2f'|format(item.line_total) }}</td></tr>
+        {% endfor %}
+      </tbody>
+      <tfoot><tr><td colspan="3" class="pt-3 text-right font-semibold">Total</td><td class="pt-3 text-right font-bold">${{ '%.2f'|format(order.total) }}</td></tr></tfoot>
+    </table>
+
+    <div class="mt-6 rounded-lg bg-slate-50 p-4 text-sm">
+      <p class="font-medium">Shipping to</p>
+      <p class="mt-1 whitespace-pre-line text-slate-600">{{ order.address }}</p>
+      <p class="mt-2 text-slate-600">Confirmation for {{ order.email }}</p>
+    </div>
+
+    <div class="mt-6 text-center"><a href="/" class="text-sm font-medium text-indigo-600 hover:underline">Return to products</a></div>
   </div>
 {% endblock %}
-

@@ -1,16 +1,33 @@
 {% extends "base.html" %}
 {% block title %}{{ 'Edit' if product else 'Add' }} product - Mini Shop{% endblock %}
 {% block content %}
-  <form method="post" class="card card-body shadow-sm mx-auto p-4" style="max-width: 46rem">
+  {% set field = "mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200" %}
+  {% set label = "block text-sm font-medium text-slate-700" %}
+  <form method="post" class="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
     <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-    <h1 class="fw-bold">{{ 'Edit' if product else 'Add' }} product</h1>
-    {% if errors %}<div class="alert alert-danger"><ul class="mb-0">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul></div>{% endif %}
-    <label class="form-label mt-3">Name<input class="form-control" name="name" value="{{ form.get('name', product.name if product else '') }}" required></label>
-    <label class="form-label mt-3">Description<textarea class="form-control" name="description" rows="4">{{ form.get('description', product.description if product else '') }}</textarea></label>
-    <div class="row g-3 mt-1"><div class="col-md-6"><label class="form-label">Price<input class="form-control" type="number" min="0" step="0.01" name="price" value="{{ form.get('price', product.price if product else '') }}" required></label></div><div class="col-md-6"><label class="form-label">Category<select class="form-select" name="category_id" required><option value="">Choose…</option>{% for category in categories %}<option value="{{ category.id }}" {% if form.get('category_id', product.category_id if product else '')|string == category.id|string %}selected{% endif %}>{{ category.name }}</option>{% endfor %}</select></label></div></div>
-    <label class="form-label mt-3">Image URL (optional)<input class="form-control" type="url" name="image_url" value="{{ form.get('image_url', product.image_url if product else '') }}"></label>
-    <div class="form-check mt-3"><input class="form-check-input" type="checkbox" name="is_active" id="is-active" {% if form.get('is_active', product.is_active if product else true) %}checked{% endif %}><label class="form-check-label" for="is-active">Show in catalog</label></div>
-    <div class="mt-4"><button class="btn btn-primary">Save</button><a class="btn btn-link" href="/admin">Cancel</a></div>
+    <h1 class="text-2xl font-bold">{{ 'Edit' if product else 'Add' }} product</h1>
+    {% if errors %}
+      <div class="mt-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800" role="alert">
+        <ul class="list-inside list-disc">{% for error in errors %}<li>{{ error }}</li>{% endfor %}</ul>
+      </div>
+    {% endif %}
+    <label class="{{ label }} mt-5">Name<input class="{{ field }}" name="name" maxlength="120" value="{{ form.get('name', product.name if product else '') }}" required></label>
+    <label class="{{ label }} mt-4">Description<textarea class="{{ field }}" name="description" rows="4" maxlength="2000">{{ form.get('description', product.description if product else '') }}</textarea></label>
+    <div class="mt-4 grid gap-4 sm:grid-cols-3">
+      <label class="{{ label }}">Price<input class="{{ field }}" type="number" min="0" step="0.01" name="price" value="{{ form.get('price', product.price if product else '') }}" required></label>
+      <label class="{{ label }}">Stock quantity<input class="{{ field }}" type="number" min="0" step="1" name="stock_quantity" value="{{ form.get('stock_quantity', product.stock_quantity if product else 0) }}" required></label>
+      <label class="{{ label }}">Category
+        <select class="{{ field }}" name="category_id" required>
+          <option value="">Choose…</option>
+          {% for category in categories %}<option value="{{ category.id }}" {% if form.get('category_id', product.category_id if product else '')|string == category.id|string %}selected{% endif %}>{{ category.name }}</option>{% endfor %}
+        </select>
+      </label>
+    </div>
+    <label class="{{ label }} mt-4">Image URL (optional)<input class="{{ field }}" type="url" name="image_url" maxlength="500" value="{{ form.get('image_url', product.image_url if product else '') }}"></label>
+    <label class="mt-4 flex items-center gap-2 text-sm text-slate-700"><input class="h-4 w-4 rounded border-slate-300" type="checkbox" name="is_active" {% if form.get('is_active', product.is_active if product else true) %}checked{% endif %}> Show in catalog</label>
+    <div class="mt-6 flex items-center gap-3">
+      <button class="rounded-md bg-indigo-600 px-5 py-2 font-semibold text-white hover:bg-indigo-500">Save</button>
+      <a class="text-sm font-medium text-slate-600 hover:underline" href="/admin">Cancel</a>
+    </div>
   </form>
 {% endblock %}
-

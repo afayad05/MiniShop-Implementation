@@ -4,35 +4,54 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}Mini Shop{% endblock %}</title>
-  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    /* Same fonts as the original Bootstrap 5.3 pages. */
+    @theme {
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", "Noto Sans", "Liberation Sans", Arial, sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+      --font-mono: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+  </style>
   <link href="/static/styles.css" rel="stylesheet">
 </head>
-<body class="bg-light">
-  <nav class="navbar navbar-expand navbar-dark bg-dark">
-    <div class="container">
-      <a class="navbar-brand fw-bold" href="/">Mini Shop</a>
-      <div class="navbar-nav ms-auto align-items-center">
-        <a class="nav-link" href="/">Products</a>
-        <a class="nav-link" href="/cart">Cart ({{ cart_count }})</a>
-        {% if current_admin %}
-          <a class="nav-link" href="/admin">Admin</a>
-          <form method="post" action="/admin/logout">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <button class="btn btn-link nav-link">Logout</button>
-          </form>
-        {% else %}
-          <a class="nav-link" href="/admin/login">Admin login</a>
-        {% endif %}
-      </div>
-    </div>
-  </nav>
+<body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+  {% set nav_link = "rounded-md px-3 py-2 text-base font-normal text-white/55 hover:bg-slate-700 hover:text-white" %}
+  <header class="bg-slate-900">
+    <nav class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-3" aria-label="Main">
+      <a class="text-lg font-bold text-white" href="/">Mini Shop</a>
 
-  <main class="container py-5">
-    {% for message in messages %}
-      <div class="alert alert-{{ message.category }}" role="alert">{{ message.text }}</div>
-    {% endfor %}
+      {# Wide screens: links in a row. #}
+      <div class="hidden items-center gap-1 md:flex">
+        {% include "_nav_links.html" %}
+      </div>
+
+      {# Narrow screens: the same links in a menu that needs no JavaScript. #}
+      <details class="relative md:hidden">
+        <summary class="flex cursor-pointer list-none items-center gap-2 rounded-md px-3 py-2 text-sm font-medium text-white hover:bg-slate-700">
+          <span>Menu</span>
+          {% if cart_count %}<span class="rounded-full bg-indigo-500 px-2 text-xs">{{ cart_count }}</span>{% endif %}
+        </summary>
+        <div class="absolute right-0 z-20 mt-2 flex w-56 flex-col gap-1 rounded-lg bg-slate-800 p-2 shadow-lg">
+          {% include "_nav_links.html" %}
+        </div>
+      </details>
+    </nav>
+  </header>
+
+  <main class="mx-auto max-w-6xl px-4 py-8 sm:py-10">
+    {% if messages %}
+      <div class="mb-6 space-y-2" aria-live="polite">
+        {% for message in messages %}
+          {% set tone = {
+            "success": "border-emerald-200 bg-emerald-50 text-emerald-800",
+            "danger": "border-red-200 bg-red-50 text-red-800",
+            "warning": "border-amber-200 bg-amber-50 text-amber-900",
+          }.get(message.category, "border-sky-200 bg-sky-50 text-sky-800") %}
+          <div class="rounded-lg border px-4 py-3 text-sm {{ tone }}" role="{{ 'alert' if message.category in ('danger', 'warning') else 'status' }}">{{ message.text }}</div>
+        {% endfor %}
+      </div>
+    {% endif %}
     {% block content %}{% endblock %}
   </main>
 </body>
 </html>
-

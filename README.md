@@ -11,7 +11,7 @@ The starter is intentionally simple and incomplete. A missing feature is not aut
 - Python 3.10 or newer
 - Flask for routes, sessions, and request handling
 - Jinja2 for server-rendered customer and admin pages
-- Bootstrap through a CDN for basic responsive styling
+- Tailwind CSS (browser build from a CDN) for responsive styling — no Node.js or build step
 - SQLAlchemy for database access
 - Pydantic for Python-based form validation
 - SQLite for the quickest local setup
@@ -87,7 +87,8 @@ python -m pip install -r requirements.txt
 python seed.py
 ```
 
-This creates `instance/mini_shop.db`, three sample products, and a development administrator.
+This creates `instance/mini_shop.db`, six sample products (one deliberately out of stock), and a development administrator.
+
 
 ### 5. Start the application
 
@@ -274,6 +275,9 @@ seed.py                      creates tables and sample data
 mini_shop/database.py        database engine and sessions
 mini_shop/models.py          SQLAlchemy database models
 mini_shop/schemas.py         Pydantic validation models
+mini_shop/cart.py            cart rules: session cart, saved cart, guest-cart merge
+mini_shop/catalog.py         catalog search, category filter, and sorting
+mini_shop/checkout.py        order creation in one database transaction
 mini_shop/main.py            Flask customer and admin routes
 templates/                   server-rendered Jinja pages
 static/styles.css            a few project-specific styles
@@ -302,7 +306,7 @@ Activate `.venv` and run `python -m pip install -r requirements.txt`.
 Stop the server and run `python seed.py` using the same `.env` configuration.
 
 **The page has no styling**  
-Bootstrap is loaded from a CDN. Check your internet connection. Core application behavior should still work without the stylesheet.
+Tailwind CSS is loaded from a CDN. Check your internet connection. Core application behavior should still work without the stylesheet.
 
 **MySQL says access denied**  
 Check the database username, password, and privileges. Confirm that `.env` contains the same values.

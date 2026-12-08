@@ -1,36 +1,82 @@
 {% extends "base.html" %}
 {% block title %}Products - Mini Shop{% endblock %}
 {% block content %}
-  <p class="text-uppercase text-primary fw-semibold mb-1">Student starter</p>
-  <h1 class="display-5 fw-bold">Products</h1>
-  <p class="text-secondary mb-4">Browse the inherited catalog and choose an item to learn more.</p>
+  <h1 class="text-3xl font-bold tracking-tight sm:text-4xl">Products</h1>
+  <p class="mt-2 text-slate-600">Search, filter by category, and sort the catalog.</p>
+
+  {# GET form so results can be bookmarked and shared (FR-CAT-02 to FR-CAT-05). #}
+  <form method="get" action="/" role="search" class="mt-6 grid gap-3 rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:grid-cols-2 lg:grid-cols-[1fr_12rem_12rem_auto]">
+    <label class="block text-sm font-medium text-slate-700">Search
+      <input type="search" name="q" value="{{ criteria.keyword }}" maxlength="100" placeholder="Product name or description"
+             class="mt-1 block w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+    </label>
+    <label class="block text-sm font-medium text-slate-700">Category
+      <select name="category" class="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+        <option value="">All categories</option>
+        {% for category in categories %}
+          <option value="{{ category.id }}" {% if criteria.category_id == category.id %}selected{% endif %}>{{ category.name }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <label class="block text-sm font-medium text-slate-700">Sort by
+      <select name="sort" class="mt-1 block w-full rounded-md border border-slate-300 bg-white px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+        {% for value, option in sort_options.items() %}
+          <option value="{{ value }}" {% if criteria.sort == value %}selected{% endif %}>{{ option[0] }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <div class="flex items-end gap-2">
+      <button class="w-full rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500 sm:w-auto">Apply</button>
+      {% if criteria.is_filtered %}
+        <a href="/" class="w-full rounded-md border border-slate-300 px-4 py-2 text-center text-sm font-medium text-slate-700 hover:bg-slate-50 sm:w-auto">Clear</a>
+      {% endif %}
+    </div>
+  </form>
+
+  {% if criteria.is_filtered %}
+    <p class="mt-4 text-sm text-slate-600" data-testid="active-criteria">
+      Showing {{ products|length }} product{{ '' if products|length == 1 else 's' }}
+      {% if criteria.keyword %} matching “<strong>{{ criteria.keyword }}</strong>”{% endif %}
+      {% if active_category %} in <strong>{{ active_category.name }}</strong>{% endif %},
+      sorted by <strong>{{ sort_options[criteria.sort][0]|lower }}</strong>.
+    </p>
+  {% endif %}
 
   {% if products %}
-    <div class="row g-4">
+    <div class="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {% for product in products %}
-        <div class="col-md-6 col-lg-4">
-          <article class="card h-100 shadow-sm">
-            <div class="product-image">
-              {% if product.image_url %}<img src="{{ product.image_url }}" alt="" class="w-100 h-100 object-fit-cover">{% else %}🛍️{% endif %}
-            </div>
-            <div class="card-body d-flex flex-column">
-              <small class="text-primary">{{ product.category.name }}</small>
-              <h2 class="h5 mt-1"><a class="text-dark text-decoration-none" href="/products/{{ product.id }}">{{ product.name }}</a></h2>
-              <p class="text-secondary flex-grow-1">{{ product.description }}</p>
-              <div class="d-flex align-items-center justify-content-between">
-                <strong>${{ '%.2f'|format(product.price) }}</strong>
+        <article class="flex flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
+          <a href="/products/{{ product.id }}" class="product-image block h-48" aria-hidden="true" tabindex="-1">
+            {% if product.image_url %}<img src="{{ product.image_url }}" alt="" class="h-full w-full object-cover">{% else %}<span>🛍️</span>{% endif %}
+          </a>
+          <div class="flex flex-1 flex-col p-5">
+            <p class="text-xs font-semibold uppercase tracking-wide text-indigo-600">{{ product.category.name }}</p>
+            <h2 class="mt-1 text-lg font-semibold"><a class="hover:text-indigo-700" href="/products/{{ product.id }}">{{ product.name }}</a></h2>
+            <p class="mt-2 flex-1 text-sm text-slate-600">{{ product.description }}</p>
+            <div class="mt-4 flex items-center justify-between gap-3">
+              <span class="text-lg font-bold">${{ '%.2f'|format(product.price) }}</span>
+              {% if product.is_available() %}
                 <form method="post" action="/cart/items/{{ product.id }}">
                   <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-                  <button class="btn btn-primary">Add to cart</button>
+                  <input type="hidden" name="quantity" value="1">
+                  <button class="rounded-md bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500">Add to cart</button>
                 </form>
-              </div>
+              {% else %}
+                <span class="rounded-md bg-slate-100 px-3 py-2 text-sm font-medium text-slate-500">Out of stock</span>
+              {% endif %}
             </div>
-          </article>
-        </div>
+          </div>
+        </article>
       {% endfor %}
     </div>
   {% else %}
-    <div class="alert alert-secondary">No products found.</div>
+    <div class="mt-6 rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center">
+      {% if criteria.is_filtered %}
+        <p class="font-medium">No products match your search.</p>
+        <a href="/" class="mt-2 inline-block text-sm font-medium text-indigo-600 hover:underline">Clear search and filters</a>
+      {% else %}
+        <p class="font-medium">No products are available right now.</p>
+      {% endif %}
+    </div>
   {% endif %}
 {% endblock %}
-

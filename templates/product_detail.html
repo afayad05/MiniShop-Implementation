@@ -1,23 +1,37 @@
 {% extends "base.html" %}
 {% block title %}{{ product.name }} - Mini Shop{% endblock %}
 {% block content %}
-  <a href="/" class="text-decoration-none">← Back to products</a>
-  <div class="card shadow-sm mt-3">
-    <div class="row g-0">
-      <div class="col-md-6 product-detail-image">
-        {% if product.image_url %}<img src="{{ product.image_url }}" alt="" class="w-100 h-100 object-fit-cover">{% else %}🛍️{% endif %}
-      </div>
-      <div class="col-md-6"><div class="card-body p-4 p-lg-5">
-        <small class="text-primary">{{ product.category.name }}</small>
-        <h1 class="display-6 fw-bold mt-2">{{ product.name }}</h1>
-        <p class="text-secondary mt-4">{{ product.description }}</p>
-        <p class="fs-3 fw-bold">${{ '%.2f'|format(product.price) }}</p>
-        <form method="post" action="/cart/items/{{ product.id }}">
-          <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-          <button class="btn btn-primary btn-lg">Add to cart</button>
-        </form>
-      </div></div>
+  <a href="/" class="text-sm font-medium text-indigo-600 hover:underline">← Back to products</a>
+  <div class="mt-4 grid overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm md:grid-cols-2">
+    <div class="product-detail-image min-h-64 md:min-h-96">
+      {% if product.image_url %}<img src="{{ product.image_url }}" alt="{{ product.name }}" class="h-full w-full object-cover">{% else %}<span>🛍️</span>{% endif %}
+    </div>
+    <div class="p-6 lg:p-10">
+      <p class="text-xs font-semibold uppercase tracking-wide text-indigo-600">{{ product.category.name }}</p>
+      <h1 class="mt-2 text-2xl font-bold sm:text-3xl">{{ product.name }}</h1>
+      <p class="mt-4 text-slate-600">{{ product.description }}</p>
+      <p class="mt-6 text-3xl font-bold">${{ '%.2f'|format(product.price) }}</p>
+
+      {# Availability on the detail page (FR-CAT-06). #}
+      {% if product.is_available() %}
+        <p class="mt-2 text-sm font-medium text-emerald-700" data-testid="availability">In stock: {{ product.stock_quantity }} available</p>
+        {% set can_add = product.stock_quantity - in_cart %}
+        {% if in_cart %}<p class="mt-1 text-sm text-slate-600">You have {{ in_cart }} in your cart.</p>{% endif %}
+        {% if can_add > 0 %}
+          <form method="post" action="/cart/items/{{ product.id }}" class="mt-6 flex flex-wrap items-end gap-3">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <label class="text-sm font-medium text-slate-700">Quantity
+              <input type="number" name="quantity" value="1" min="1" max="{{ can_add }}" step="1" required
+                     class="mt-1 block w-24 rounded-md border border-slate-300 px-3 py-2 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+            </label>
+            <button class="rounded-md bg-indigo-600 px-6 py-2.5 font-semibold text-white hover:bg-indigo-500">Add to cart</button>
+          </form>
+        {% else %}
+          <p class="mt-6 text-sm text-slate-600">All available stock is already in your cart.</p>
+        {% endif %}
+      {% else %}
+        <p class="mt-2 text-sm font-medium text-red-700" data-testid="availability">Out of stock</p>
+      {% endif %}
     </div>
   </div>
 {% endblock %}
-
