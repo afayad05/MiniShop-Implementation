@@ -17,9 +17,9 @@
       <label class="{{ label }}">Price<input class="{{ field }}" type="number" min="0" step="0.01" name="price" value="{{ form.get('price', product.price if product else '') }}" required></label>
       <label class="{{ label }}">Stock quantity<input class="{{ field }}" type="number" min="0" step="1" name="stock_quantity" value="{{ form.get('stock_quantity', product.stock_quantity if product else 0) }}" required></label>
       <label class="{{ label }}">Category
-        <select class="{{ field }}" name="category_id" required>
-          <option value="">Choose…</option>
-          {% for category in categories %}<option value="{{ category.id }}" {% if form.get('category_id', product.category_id if product else '')|string == category.id|string %}selected{% endif %}>{{ category.name }}</option>{% endfor %}
+        <select class="{{ field }}" name="category_id">
+          <option value="">Uncategorized</option>
+          {% for category in categories %}<option value="{{ category.id }}" {% if (form.get('category_id', product.category_id if product else '') or '')|string == category.id|string %}selected{% endif %}>{{ category.name }}</option>{% endfor %}
         </select>
       </label>
     </div>

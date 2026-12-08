@@ -60,10 +60,17 @@ class Product(Base):
     image_url: Mapped[str | None] = mapped_column(String(255), default="", nullable=True)
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     stock_quantity: Mapped[int] = mapped_column(default=0, nullable=False)
-    category_id: Mapped[int] = mapped_column(ForeignKey("categories.id"), nullable=False, index=True)
+    # ER-01: deleting a category leaves its products uncategorized (ON DELETE SET NULL).
+    category_id: Mapped[int | None] = mapped_column(
+        ForeignKey("categories.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
-    category: Mapped[Category] = relationship(back_populates="products")
+    category: Mapped[Category | None] = relationship(back_populates="products")
+
+    @property
+    def category_name(self) -> str:
+        return self.category.name if self.category else "Uncategorized"
 
     def is_available(self) -> bool:
         """A product can be bought when it is shown in the catalog and in stock."""

@@ -100,14 +100,28 @@ def product_form_values():
         "description": request.form.get("description", ""),
         "price": request.form.get("price", ""),
         "image_url": request.form.get("image_url", ""),
-        "category_id": request.form.get("category_id", ""),
+        "category_id": request.form.get("category_id", "").strip() or None,
         "stock_quantity": request.form.get("stock_quantity", "0") or "0",
         "is_active": request.form.get("is_active") == "on",
     }
 
 
 def category_is_valid(category_id):
+    """No category is allowed (ER-01: product.category_id is NULL-able); otherwise it must exist."""
+    if category_id is None:
+        return True
     return category_id.isdigit() and get_db().get(Category, int(category_id)) is not None
+
+
+def confirm_delete_page(item_label, consequence, action):
+    """The confirmation step before an administrator delete (UC-14 4a1, UC-15 4c)."""
+    return render_template(
+        "admin/confirm_delete.html",
+        item_label=item_label,
+        consequence=consequence,
+        action=action,
+        cancel_url=url_for("admin.dashboard"),
+    )
 
 
 @bp.route("/products/new")
@@ -121,7 +135,7 @@ def product_new():
     values = product_form_values()
     form, errors = validate_product(values)
     if not category_is_valid(values["category_id"]):
-        errors.append("Choose an existing category.")
+        errors.append("Choose an existing category or Uncategorized.")
     if errors:
         return product_form_page(values=values, errors=errors)
     get_db().add(Product(**form.model_dump()))
@@ -142,7 +156,7 @@ def product_edit(product_id):
     values = product_form_values()
     form, errors = validate_product(values)
     if not category_is_valid(values["category_id"]):
-        errors.append("Choose an existing category.")
+        errors.append("Choose an existing category or Uncategorized.")
     if errors:
         return product_form_page(product=product, values=values, errors=errors)
     for field, value in form.model_dump().items():
@@ -152,12 +166,25 @@ def product_edit(product_id):
     return back_to_dashboard()
 
 
+@bp.route("/products/<int:product_id>/delete")
+def product_delete_page(product_id):
+    product = find_or_404(Product, product_id)
+    return confirm_delete_page(
+        f"“{product.name}”",
+        "The product is removed from the catalog and from every saved cart. "
+        "Past orders keep their copy of its name and price.",
+        url_for("admin.product_delete", product_id=product.id),
+    )
+
+
 @bp.route("/products/<int:product_id>/delete", methods=["POST"])
 def product_delete(product_id):
     check_csrf()
-    get_db().delete(find_or_404(Product, product_id))
+    product = find_or_404(Product, product_id)
+    name = product.name
+    get_db().delete(product)
     get_db().commit()
-    flash("Product deleted.", "success")
+    flash(f"Deleted {name}.", "success")
     return back_to_dashboard()
 
 
@@ -196,14 +223,35 @@ def category_rename(category_id):
     return back_to_dashboard()
 
 
+def uncategorized_note(count):
+    if count == 0:
+        return "No products use this category."
+    noun = "product" if count == 1 else "products"
+    return f"{count} {noun} in this category will become Uncategorized."
+
+
+@bp.route("/categories/<int:category_id>/delete")
+def category_delete_page(category_id):
+    category = find_or_404(Category, category_id)
+    return confirm_delete_page(
+        f"the category “{category.name}”",
+        uncategorized_note(len(category.products)),
+        url_for("admin.category_delete", category_id=category.id),
+    )
+
+
 @bp.route("/categories/<int:category_id>/delete", methods=["POST"])
 def category_delete(category_id):
+    # ER-01: product.category_id is ON DELETE SET NULL, so the category's
+    # products stay in the catalog as Uncategorized.
     check_csrf()
     category = find_or_404(Category, category_id)
-    if category.products:
-        flash("Move or delete this category's products first.", "danger")
+    name, count = category.name, len(category.products)
+    get_db().delete(category)
+    get_db().commit()
+    if count:
+        moved = f"{count} product{'' if count == 1 else 's'} {'is' if count == 1 else 'are'} now Uncategorized."
+        flash(f"Deleted category {name}. {moved}", "success")
     else:
-        get_db().delete(category)
-        get_db().commit()
-        flash("Category deleted.", "success")
+        flash(f"Deleted category {name}.", "success")
     return back_to_dashboard()

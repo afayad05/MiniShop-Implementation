@@ -7,7 +7,7 @@
       {% if product.image_url %}<img src="{{ product.image_url }}" alt="{{ product.name }}" class="h-full w-full object-cover">{% else %}<span>🛍️</span>{% endif %}
     </div>
     <div class="p-6 lg:p-10">
-      <p class="text-xs font-semibold uppercase tracking-wide text-indigo-600">{{ product.category.name }}</p>
+      <p class="text-xs font-semibold uppercase tracking-wide text-indigo-600">{{ product.category_name }}</p>
       <h1 class="mt-2 text-2xl font-bold sm:text-3xl">{{ product.name }}</h1>
       <p class="mt-4 text-slate-600">{{ product.description }}</p>
       <p class="mt-6 text-3xl font-bold">${{ '%.2f'|format(product.price) }}</p>

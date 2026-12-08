@@ -39,6 +39,6 @@ class ProductForm(BaseModel):
     description: str = Field(default="", max_length=2000)
     price: Decimal = Field(ge=0, decimal_places=2)
     image_url: str = Field(default="", max_length=255)
-    category_id: int = Field(gt=0)
+    category_id: int | None = Field(default=None, gt=0)
     stock_quantity: int = Field(default=0, ge=0, le=1_000_000)
     is_active: bool = True
