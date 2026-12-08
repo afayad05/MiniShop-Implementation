@@ -32,6 +32,19 @@
       {% else %}
         <p class="mt-2 text-sm font-medium text-red-700" data-testid="availability">Out of stock</p>
       {% endif %}
+
+      {# Wishlist (FR-WSH-01, UF-01). Guests are asked to log in and come back here (UC-12 1a). #}
+      <div class="mt-6 border-t border-slate-100 pt-4">
+        {% if in_wishlist %}
+          <p class="text-sm text-slate-600">♥ On your wishlist · <a href="/wishlist" class="font-medium text-indigo-600 hover:underline">View wishlist</a></p>
+        {% elif product.is_available() %}
+          <form method="post" action="/wishlist/add">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <input type="hidden" name="product_id" value="{{ product.id }}">
+            <button class="rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50">♡ Add to wishlist</button>
+          </form>
+        {% endif %}
+      </div>
     </div>
   </div>
 {% endblock %}

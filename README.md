@@ -246,6 +246,8 @@ The team decided not to add a migration tool (backlog item PB-049, removed). Ins
 
 **A schema change** is any edit to `mini_shop/models.py` that adds, removes or renames a column, or changes a type, length, nullability, default, constraint or foreign-key rule. Adding a method or property is not a schema change.
 
+**A new table** (a new model class) is simpler: `python seed.py` creates missing tables and keeps existing data, so only that one command is needed, without deleting the database. Mark such commits **"run seed.py"**. Until it is run, the app fails with `no such table`.
+
 When you make a schema change:
 
 1. Write **"requires reseed"** in the commit message and pull request, with the reason.

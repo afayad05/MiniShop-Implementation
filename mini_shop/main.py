@@ -11,7 +11,7 @@ from datetime import timedelta
 from flask import Flask, get_flashed_messages, render_template, session
 from sqlalchemy.exc import SQLAlchemyError
 
-from .blueprints import account, admin, cart, catalog, checkout
+from .blueprints import account, admin, cart, catalog, checkout, wishlist
 from .helpers import close_db, ensure_csrf_token, get_active_cart, get_current_customer
 
 
@@ -27,7 +27,7 @@ app.config.update(
     SESSION_COOKIE_SECURE=False,  # Change to True when deployed with HTTPS.
 )
 
-for blueprint_module in (catalog, cart, checkout, account, admin):
+for blueprint_module in (catalog, cart, checkout, account, wishlist, admin):
     app.register_blueprint(blueprint_module.bp)
 
 app.before_request(ensure_csrf_token)

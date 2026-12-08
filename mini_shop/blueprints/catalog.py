@@ -4,8 +4,8 @@ from flask import Blueprint, abort, render_template, request
 from sqlalchemy import select
 
 from ..catalog import SORT_OPTIONS, CatalogCriteria, build_catalog_query
-from ..helpers import find_or_404, get_active_cart, get_db
-from ..models import Category, Product
+from ..helpers import find_or_404, get_active_cart, get_current_customer, get_db
+from ..models import Category, Product, Wishlist
 
 
 bp = Blueprint("catalog", __name__)
@@ -33,4 +33,9 @@ def product_detail(product_id):
     if not product.is_active:
         abort(404)
     in_cart = get_active_cart().quantity_of(product.id)
-    return render_template("product_detail.html", product=product, in_cart=in_cart)
+    customer = get_current_customer()
+    wishlist = (
+        get_db().scalar(select(Wishlist).where(Wishlist.customer_id == customer.id)) if customer else None
+    )
+    in_wishlist = bool(wishlist and wishlist.contains(product))
+    return render_template("product_detail.html", product=product, in_cart=in_cart, in_wishlist=in_wishlist)

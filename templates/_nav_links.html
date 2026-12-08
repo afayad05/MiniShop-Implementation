@@ -1,6 +1,7 @@
 <a class="{{ nav_link }}" href="/">Products</a>
 <a class="{{ nav_link }}" href="/cart">Cart ({{ cart_count }})</a>
 {% if current_customer %}
+  <a class="{{ nav_link }}" href="/wishlist">Wishlist</a>
   <a class="{{ nav_link }}" href="/orders">My orders</a>
   <a class="{{ nav_link }}" href="/profile">Hi, {{ current_customer.name.split()[0] }}</a>
   <form method="post" action="/logout">

@@ -19,6 +19,11 @@ date. The app then fails with errors such as "no such column" or
    rest of the team knows to do the same after pulling.
 3. Update ER-01 and the data dictionary if the change is not already in them.
 
+Adding a brand-new model (a new table) is lighter: running ``python seed.py``
+creates the missing table and keeps existing data, so no delete is needed -
+but the person running the code still has to run it, or the app fails with
+"no such table". Say "run seed.py" in the commit message.
+
 Adding methods or properties that do not change columns needs none of this.
 """
 
@@ -136,6 +141,9 @@ class Customer(PasswordAuthMixin, Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, onupdate=utc_now)
     cart: Mapped["Cart | None"] = relationship(back_populates="customer", cascade="all, delete-orphan", uselist=False)
+    wishlist: Mapped["Wishlist | None"] = relationship(
+        back_populates="customer", cascade="all, delete-orphan", uselist=False
+    )
     orders: Mapped[list["Order"]] = relationship(back_populates="customer", passive_deletes=True)
 
     @classmethod
@@ -193,6 +201,68 @@ class CartItem(Base):
     @property
     def line_total(self):
         return self.product.price * self.quantity
+
+
+class WishlistError(ValueError):
+    """A wishlist change that breaks a rule. The message is shown to the customer."""
+
+
+class Wishlist(Base):
+    """A registered customer's wishlist (ER-01 ``wishlist``, CD-01, UC-12)."""
+
+    __tablename__ = "wishlists"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    customer_id: Mapped[int] = mapped_column(
+        ForeignKey("customers.id", ondelete="CASCADE"), unique=True, nullable=False
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    customer: Mapped[Customer] = relationship(back_populates="wishlist")
+    items: Mapped[list["WishlistItem"]] = relationship(
+        back_populates="wishlist", cascade="all, delete-orphan", order_by="WishlistItem.id"
+    )
+
+    def _item_for(self, product_id: int) -> "WishlistItem | None":
+        # item.product_id is only filled in when the item is flushed, so an item
+        # added in this request is matched through its product instead.
+        for item in self.items:
+            if item.product_id == product_id or (item.product is not None and item.product.id == product_id):
+                return item
+        return None
+
+    def contains(self, product: "Product") -> bool:
+        return self._item_for(product.id) is not None
+
+    def add_product(self, product: "Product") -> "WishlistItem":
+        """FR-WSH-01: only available products, and each product once (UC-12 step 2)."""
+        if product is None or not product.is_available():
+            name = product.name if product is not None else "That product"
+            raise WishlistError(f"{name} is not available, so it cannot be added to your wishlist.")
+        if self.contains(product):
+            raise WishlistError(f"{product.name} is already on your wishlist.")
+        item = WishlistItem(product=product)
+        self.items.append(item)
+        return item
+
+    def remove_product(self, product_id: int) -> bool:
+        """FR-WSH-02. Returns False when the product was not on the wishlist."""
+        item = self._item_for(product_id)
+        if item is None:
+            return False
+        self.items.remove(item)
+        return True
+
+
+class WishlistItem(Base):
+    """A product saved to a wishlist (ER-01 ``wishlist_item``)."""
+
+    __tablename__ = "wishlist_items"
+    __table_args__ = (UniqueConstraint("wishlist_id", "product_id", name="uq_wishlist_items_wishlist_product"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    wishlist_id: Mapped[int] = mapped_column(ForeignKey("wishlists.id", ondelete="CASCADE"), nullable=False)
+    product_id: Mapped[int] = mapped_column(ForeignKey("products.id", ondelete="CASCADE"), nullable=False)
+    added_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now)
+    wishlist: Mapped[Wishlist] = relationship(back_populates="items")
+    product: Mapped["Product"] = relationship()
 
 
 class OrderStatus:
