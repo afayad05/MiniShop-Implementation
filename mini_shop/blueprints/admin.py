@@ -113,14 +113,24 @@ def category_is_valid(category_id):
     return category_id.isdigit() and get_db().get(Category, int(category_id)) is not None
 
 
-def confirm_delete_page(item_label, consequence, action):
-    """The confirmation step before an administrator delete (UC-14 4a1, UC-15 4c)."""
+def confirm_page(heading, consequence, action, button_label, cancel_url, danger=False, irreversible=False):
+    """The confirmation step before an administrator action (UC-14 4a1, UC-15 4b/4c, UF-02)."""
     return render_template(
-        "admin/confirm_delete.html",
-        item_label=item_label,
+        "admin/confirm_action.html",
+        heading=heading,
         consequence=consequence,
         action=action,
-        cancel_url=url_for("admin.dashboard"),
+        button_label=button_label,
+        cancel_url=cancel_url,
+        danger=danger,
+        irreversible=irreversible,
+    )
+
+
+def confirm_delete_page(item_label, consequence, action, cancel_url=None):
+    return confirm_page(
+        f"Delete {item_label}?", consequence, action, "Yes, delete",
+        cancel_url or url_for("admin.dashboard"), danger=True, irreversible=True,
     )
 
 

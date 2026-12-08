@@ -1,11 +1,13 @@
 {% extends "base.html" %}
 {% block title %}Admin - Mini Shop{% endblock %}
 {% block content %}
+  {% include "admin/_admin_nav.html" %}
   {% set btn_outline = "rounded-md border px-3 py-1.5 text-sm font-medium" %}
   <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
     <div>
       <p class="text-xs font-semibold uppercase tracking-wide text-indigo-600">Admin</p>
       <h1 class="text-3xl font-bold tracking-tight">Inventory</h1>
+      <p class="mt-1 text-sm text-slate-600">Products, stock and categories.</p>
     </div>
     <a class="rounded-md bg-indigo-600 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-indigo-500" href="/admin/products/new">Add product</a>
   </div>

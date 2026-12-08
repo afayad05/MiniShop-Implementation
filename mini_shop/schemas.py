@@ -109,3 +109,32 @@ PROFILE_FIELD_HINTS = {
     "email": "Enter a valid email address, such as name@example.com.",
     "shipping_address": "Leave blank, or enter a full shipping address (10 to 500 characters).",
 }
+
+
+# ---------------------------------------------------------------- administrator customer management (UC-15)
+
+class AdminCustomerCreateForm(ProfileForm):
+    """FR-ADM-05, UC-15 4a: customer details and a password."""
+
+    password: str = Field(min_length=8, max_length=128)
+
+
+class AdminCustomerEditForm(ProfileForm):
+    """FR-ADM-05, UC-15 steps 6-7. A blank new password keeps the current one."""
+
+    new_password: str = Field(default="", max_length=128)
+
+    @field_validator("new_password")
+    @classmethod
+    def blank_or_long_enough(cls, value):
+        if value and len(value) < 8:
+            raise ValueError("Password too short")
+        return value
+
+
+ADMIN_CUSTOMER_FIELD_HINTS = {
+    **PROFILE_FIELD_HINTS,
+    "name": "Enter the customer's name (2 to 100 characters).",
+    "password": "Use at least 8 characters.",
+    "new_password": "Leave blank to keep the current password, or use at least 8 characters.",
+}

@@ -51,6 +51,16 @@ def client(database_factory, monkeypatch):
         yield test_client
 
 
+@pytest.fixture()
+def app_client_factory(client):
+    """Make extra browsers (each with its own cookies) using the same test database.
+
+    Useful when one user's action must affect another user's session, such as an
+    administrator disabling a customer who is logged in elsewhere.
+    """
+    return main_module.app.test_client
+
+
 def field_from(response, name):
     """Value of a hidden form field such as csrf_token or submission_token."""
     html = response.get_data(as_text=True)

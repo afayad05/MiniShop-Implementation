@@ -1,5 +1,7 @@
 """Administrator product and category management (UC-13, UC-14, FR-ADM-01 to FR-ADM-03)."""
 
+import re
+
 import pytest
 from sqlalchemy import func, select
 
@@ -17,7 +19,7 @@ def admin_login(client):
 def admin_routes():
     for rule in main_module.app.url_map.iter_rules():
         if rule.rule.startswith("/admin") and rule.endpoint not in ("admin.login_page", "admin.login", "admin.logout"):
-            url = rule.rule.replace("<int:product_id>", "1").replace("<int:category_id>", "1")
+            url = re.sub(r"<int:\w+>", "1", rule.rule)  # any id parameter, for routes added later too
             for method in sorted(rule.methods - {"HEAD", "OPTIONS"}):
                 yield method, url
 

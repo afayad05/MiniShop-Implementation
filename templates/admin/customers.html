@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Customers - Admin - Mini Shop{% endblock %}
+{% block content %}
+  {% include "admin/_admin_nav.html" %}
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wide text-indigo-600">Admin</p>
+      <h1 class="text-3xl font-bold tracking-tight">Customers</h1>
+    </div>
+    <a class="rounded-md bg-indigo-600 px-4 py-2 text-center text-sm font-semibold text-white hover:bg-indigo-500" href="/admin/customers/new">Create customer</a>
+  </div>
+
+  <div class="mt-6 overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+    <table class="w-full min-w-[40rem] text-left text-sm">
+      <thead class="bg-slate-50 text-slate-600">
+        <tr><th class="px-4 py-3 font-medium">Name</th><th class="px-4 py-3 font-medium">Email</th><th class="px-4 py-3 font-medium">Status</th><th class="px-4 py-3 font-medium">Orders</th><th class="px-4 py-3 font-medium">Joined</th><th class="px-4 py-3 font-medium"><span class="sr-only">Actions</span></th></tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for customer in customers %}
+          <tr>
+            <td class="px-4 py-3 font-medium">{{ customer.name }}</td>
+            <td class="px-4 py-3 break-all">{{ customer.email }}</td>
+            <td class="px-4 py-3">
+              {% if customer.is_active %}<span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800">Active</span>
+              {% else %}<span class="rounded-full bg-slate-200 px-2.5 py-0.5 text-xs font-semibold text-slate-700" data-testid="disabled">Disabled</span>{% endif %}
+            </td>
+            <td class="px-4 py-3">{{ order_counts.get(customer.id, 0) }}</td>
+            <td class="px-4 py-3">{{ customer.created_at.strftime("%b %d, %Y") }}</td>
+            <td class="px-4 py-3"><a class="rounded-md border border-indigo-200 px-3 py-1.5 text-sm font-medium text-indigo-700 hover:bg-indigo-50" href="/admin/customers/{{ customer.id }}">Manage</a></td>
+          </tr>
+        {% else %}
+          <tr><td colspan="6" class="px-4 py-6 text-center text-slate-500">No customer accounts yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}
