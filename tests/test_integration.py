@@ -9,12 +9,12 @@ import re
 from urllib.parse import urlparse
 
 import pytest
-from sqlalchemy import Integer, String, inspect as sa_inspect, select
+from sqlalchemy import String, inspect as sa_inspect, select
 from werkzeug.exceptions import MethodNotAllowed, NotFound
 
 import mini_shop.main as main_module
 from mini_shop.database import Base
-from mini_shop.models import Cart, CartItem, Customer, Order, Product
+from mini_shop.models import Cart, Customer, Order, Product
 from mini_shop import schemas
 from conftest import csrf_from, field_from
 

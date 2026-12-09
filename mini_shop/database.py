@@ -31,11 +31,3 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False
 class Base(DeclarativeBase):
     pass
 
-
-def get_db():
-    database = SessionLocal()
-    try:
-        yield database
-    finally:
-        database.close()
-

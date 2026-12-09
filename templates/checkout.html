@@ -4,7 +4,7 @@
   {% set input_base = "mt-1 block w-full rounded-md border px-3 py-2 focus:outline-none focus:ring-2 " %}
   {% set input_ok = input_base ~ "border-slate-300 focus:border-indigo-500 focus:ring-indigo-200" %}
   {% set input_bad = input_base ~ "border-red-500 bg-red-50 focus:border-red-500 focus:ring-red-200" %}
-  <div class="grid gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+  <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
     {# Client-side checks use the browser's built-in validation (required,
        minlength, maxlength, type=email); the server repeats every check (FR-ORD-02). #}
     <form method="post" action="/checkout" class="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
