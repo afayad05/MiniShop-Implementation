@@ -1,10 +1,31 @@
-# Mini Shop - Student Starter
+# Mini Shop – Mini E-Commerce Platform
 
-Welcome to the Mini Shop software-engineering project.
+A server-rendered online shop built with Flask for CIS 376. It started as an inherited starter application and was evolved through requirements analysis, design, implementation and testing into the platform described here.
 
-Your team has inherited a small, incomplete e-commerce application. Your job is not to replace it with a different project. You will study it, find problems, improve its requirements and design, add features, and build a stronger test suite over the course milestones.
+## Features
 
-The starter is intentionally simple and incomplete. A missing feature is not automatically a bug in the handover—it may be work reserved for a later milestone.
+**Customers (guest or registered)**
+
+- Browse the catalog; search by keyword, filter by category and sort by name or price, all combined
+- Product pages with stock availability
+- Shopping cart with quantity rules: no negative quantities, nothing above stock, and 0 removes the item
+- Guest carts live in the browser session; registered customers' carts are saved in the database
+- Checkout with validation, stock checks, one-transaction order creation and duplicate-submission protection
+
+**Registered customers**
+
+- Register, log in and log out; the guest cart moves into the saved cart on login
+- Profile view and editing (name, email, default shipping address used at checkout)
+- Order history and order details
+- Wishlist: add, view and remove products
+
+**Administrators** (separate login at `/admin/login`)
+
+- Products, stock and categories, with a confirmation step before deleting
+- Customer accounts: list, create, edit, set a new password, enable/disable, delete
+- Orders: list, details, and status changes limited to the approved order workflow (Pending → Processing → Shipped → Delivered, or Cancelled before shipping; cancelling returns items to stock)
+
+**Security**: hashed and salted passwords, CSRF protection on every form, and sessions that expire after 30 minutes of inactivity.
 
 ## Technology used
 
@@ -16,7 +37,7 @@ The starter is intentionally simple and incomplete. A missing feature is not aut
 - Pydantic for Python-based form validation
 - SQLite for the quickest local setup
 - MySQL for the course database
-- Pytest for automated tests
+- Pytest for automated tests, and Playwright for the browser tests (uses an installed Microsoft Edge or Google Chrome)
 
 No Docker, Node.js, npm, frontend build process, or database migration tool is required.
 
@@ -109,7 +130,9 @@ Username: admin
 Password: changeme
 ```
 
-This account is only for local development. Changing the default password and improving account management are part of the project work.
+This account is only for local development (see [Known limitations](#known-limitations)).
+
+Customer accounts are not seeded: create one at <http://127.0.0.1:8000/register>, or as the administrator under **Customers → Create customer**.
 
 Stop the server by pressing `Ctrl+C` in its terminal.
 
@@ -121,7 +144,15 @@ Make sure the virtual environment is active, then run:
 pytest
 ```
 
-The inherited tests are examples, not a complete test suite. Your team must add tests as the system evolves.
+The suite covers every functional requirement, the integration checklist (INT-01 to INT-20) and the non-functional requirements that can be measured. Each test builds its own temporary database, so your local data is never touched.
+
+`tests/test_browser.py` opens the running app in Microsoft Edge or Google Chrome to check the responsive layout at 360, 768 and 1366 px and the catalog load time. It needs one of those browsers and an internet connection (for the Tailwind stylesheet). Without them, those tests are skipped with a message rather than failing. To save a screenshot of every checked page at every width:
+
+```bash
+# Windows (cmd):          set "SCREENSHOT_DIR=screenshots" && pytest tests/test_browser.py
+# Windows (PowerShell):   $env:SCREENSHOT_DIR="screenshots"; pytest tests/test_browser.py
+# macOS/Linux:            SCREENSHOT_DIR=screenshots pytest tests/test_browser.py
+```
 
 ## MySQL setup
 
@@ -268,7 +299,7 @@ The shared MySQL database is only dropped and re-created with the team's agreeme
 
 ## How to make a code change
 
-For each Assignment 4 or Assignment 5 feature:
+For each change:
 
 1. Confirm the requirement ID, backlog item, and acceptance criteria.
 2. Create a feature branch.
@@ -284,7 +315,6 @@ Model changes that alter tables require everyone to recreate their local databas
 
 ## Git and teamwork rules
 
-- Commit the untouched handover before beginning major work.
 - Use a feature branch for each backlog item.
 - Open pull requests instead of committing features directly to `main`.
 - Require a teammate to review meaningful changes.
@@ -296,33 +326,48 @@ Model changes that alter tables require everyone to recreate their local databas
 ## Project structure
 
 ```text
-app.py                       easy command for starting Flask
-seed.py                      creates tables and sample data
-mini_shop/database.py        database engine and sessions
-mini_shop/models.py          SQLAlchemy database models
-mini_shop/schemas.py         Pydantic validation models
-mini_shop/cart.py            cart rules: session cart, saved cart, guest-cart merge
-mini_shop/catalog.py         catalog search, category filter, and sorting
-mini_shop/checkout.py        order creation in one database transaction
-mini_shop/main.py            Flask app: configuration, shared hooks, blueprint registration
-mini_shop/helpers.py         session, login, and CSRF helpers shared by all routes
-mini_shop/blueprints/        routes grouped by feature (catalog, cart, checkout, admin)
-templates/                   server-rendered Jinja pages
-static/styles.css            a few project-specific styles
-tests/conftest.py            shared test fixtures (temporary database, test client)
-tests/test_app.py            inherited starter tests
-tests/test_core_modifications.py  catalog, cart, persistent cart, merge and checkout tests
-requirements.txt             Python packages
-.env.example                 configuration example
+app.py                           starts the development server
+seed.py                          creates the tables and sample data
+mini_shop/main.py                Flask app: configuration, shared request hooks, blueprint registration
+mini_shop/helpers.py             database session, login checks, CSRF check, current cart
+mini_shop/database.py            database engine and session factory
+mini_shop/models.py              SQLAlchemy models (the ten ER-01 tables) and their business rules
+mini_shop/schemas.py             Pydantic validation for every form
+mini_shop/cart.py                cart rules: session cart, saved cart, guest-cart merge
+mini_shop/catalog.py             catalog search, category filter and sorting
+mini_shop/checkout.py            order creation in one database transaction
+mini_shop/blueprints/            routes grouped by feature:
+    catalog.py                   catalog and product pages
+    cart.py                      cart
+    checkout.py                  checkout, confirmation, order history and details
+    account.py                   register, login, logout, profile
+    wishlist.py                  wishlist
+    admin.py                     admin login, products, categories (and the admin-only guard)
+    admin_customers.py           admin customer management
+    admin_orders.py              admin order management
+templates/                       Jinja pages; templates/admin/ for the administrator pages
+static/styles.css                a few project-specific styles (layout uses Tailwind classes)
+tests/                           automated tests, one file per feature area, plus
+    test_integration.py          cross-feature and layer-consistency checks (Integration Checklist)
+    test_performance.py          catalog load time (NFR-PERF-01)
+    test_browser.py              responsive layout and in-browser load time (NFR-UX-01, NFR-PERF-01)
+requirements.txt                 Python packages
+.env.example                     configuration example
 ```
 
-Most application behavior belongs in Python. Templates should display data and contain ordinary HTML forms; they should not contain business rules.
+Most application behavior belongs in Python. Templates display data and contain ordinary HTML forms; they do not contain business rules.
 
-## Relationship to the supplied diagrams
+## Relationship to the design documents
 
-The supplied resources remain part of the project handover and use the same Flask terminology as the starter code.
+In the sequence diagrams, the **Route/Controller** lifelines are the feature blueprints in `mini_shop/blueprints/` (for example, the Cart Route/Controller is `mini_shop/blueprints/cart.py`), and the **Session/Auth Helper** lifeline is `mini_shop/helpers.py`. Table and column names match ER-01 and the data dictionary; the order status rules in `OrderStatus.TRANSITIONS` (`models.py`) match STM-01.
 
-In the sequence diagrams, the **Route/Controller** lifelines are the feature blueprints in `mini_shop/blueprints/` (for example, the Cart Route/Controller is `mini_shop/blueprints/cart.py`), and the **Session/Auth Helper** lifeline is `mini_shop/helpers.py`. The actors, messages, database operations, customer flow, admin flow, and expected behavior apply unless your approved requirements analysis documents a correction.
+## Known limitations
+
+- The development defaults must be changed before any real deployment: the seeded `admin` / `changeme` account, the fallback `SECRET_KEY` (set your own in `.env`), `debug=True` in `app.py`, and `SESSION_COOKIE_SECURE=False` in `mini_shop/main.py` (set it to `True` behind HTTPS).
+- The automated tests run on SQLite. The app is written to work on MySQL through `DATABASE_URL`, but the suite does not run against a MySQL server.
+- Checkout is a mock: no payment is taken.
+- Customers cannot reset a forgotten password themselves; an administrator can set a new one.
+- A guest order is not linked to an account if the guest registers later with the same email.
 
 ## Common problems
 

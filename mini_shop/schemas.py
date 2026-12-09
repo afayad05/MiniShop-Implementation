@@ -15,8 +15,6 @@ class CheckoutForm(BaseModel):
     address: str = Field(min_length=10, max_length=500)
 
 
-CHECKOUT_FIELD_LABELS = {"name": "Name", "email": "Email", "address": "Shipping address"}
-
 CHECKOUT_FIELD_HINTS = {
     "name": "Enter your name (2 to 100 characters).",
     "email": "Enter a valid email address, such as name@example.com.",
